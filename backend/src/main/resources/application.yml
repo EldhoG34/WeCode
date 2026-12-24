@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: wecode-backend
+
+  datasource:
+    # Existing Neon PostgreSQL connection (Organization: org-steep-morning-18763971,
+    # Project: rapid-fog-29654585, Branch: br-lively-hall-bmknxm7q).
+    # Supply a direct (non-pooled) JDBC URL for Flyway migrations with sslmode=require.
+    url: ${NEON_JDBC_URL}
+    username: ${NEON_DB_USER}
+    password: ${NEON_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: WeCodeNeonPool
+      maximum-pool-size: ${NEON_POOL_MAX_SIZE:10}
+      minimum-idle: ${NEON_POOL_MIN_IDLE:2}
+      connection-timeout: 30000
+      idle-timeout: 300000
+      max-lifetime: 600000
+      keepalive-time: 120000
+      data-source-properties:
+        sslmode: require
+        # Helpful when using Neon pooler endpoint (PgBouncer transaction mode)
+        prepareThreshold: ${NEON_PREPARE_THRESHOLD:0}
+
+  jpa:
+    open-in-view: false
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      # Never let Hibernate create, alter, or drop tables against the existing Neon DB.
+      # Schema changes are strictly managed through approved Flyway migrations.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    # Disabled by default until existing Neon schema is inspected and proposed SQL is approved.
+    enabled: ${FLYWAY_ENABLED:false}
+    # Use a direct (unpooled) Neon URL for DDL/advisory locks during migrations when set.
+    url: ${NEON_DIRECT_JDBC_URL:${NEON_JDBC_URL}}
+    user: ${NEON_DB_USER}
+    password: ${NEON_DB_PASSWORD}
+    locations: classpath:db/migration
+    default-schema: ${NEON_DB_SCHEMA:public}
+    schemas: ${NEON_DB_SCHEMA:public}
+    # Safety rails to protect existing tables and data.
+    clean-disabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    validate-on-migrate: true
+    out-of-order: false
+
+server:
+  port: ${PORT:8080}
+
+wecode:
+  cors:
+    allowed-origins: ${FRONTEND_ALLOWED_ORIGINS:http://localhost:3000}
+  schema-inspector:
+    # Run once with SCHEMA_INSPECT_ON_STARTUP=true to print read-only schema inventory.
+    enabled: ${SCHEMA_INSPECT_ON_STARTUP:false}
+    schema: ${NEON_DB_SCHEMA:public}
+  neon:
+    organization-id: org-steep-morning-18763971
+    project-id: rapid-fog-29654585
+    branch-id: br-lively-hall-bmknxm7q

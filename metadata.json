@@ -1,0 +1,6 @@
+{
+  "name": "WeCode",
+  "description": "AI-powered real-time collaborative coding platform with Monaco Editor, Yjs CRDT sync, live cursors, event-driven notifications, room chat, and isolated code execution.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
