@@ -67,3 +67,14 @@ wecode:
     organization-id: org-steep-morning-18763971
     project-id: rapid-fog-29654585
     branch-id: br-lively-hall-bmknxm7q
+  jwt:
+    # Leave unset in local dev to generate an ephemeral 256-bit key in memory;
+    # set a strong Base64/random secret (>= 32 chars) in production via JWT_SECRET.
+    secret: ${JWT_SECRET:}
+    expiration-ms: ${JWT_EXPIRATION_MS:604800000}
+  ai:
+    gemini-api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-2.5-flash}
+  execution:
+    # Keep false unless running inside an isolated container/sandbox.
+    enabled: ${WECODE_EXECUTION_ENABLED:false}

@@ -370,7 +370,18 @@ export function WorkspaceView({
     if (!canEdit || saving) return;
     setSaving(true);
     try {
-      await apiFetch(`/api/rooms/${room.id}/save`, { method: 'POST' });
+      const doc = yDocRef.current;
+      const yjsStateBase64 = doc ? uint8ToBase64(Y.encodeStateAsUpdate(doc)) : undefined;
+      const files = nodes
+        .filter((n) => n.type === 'file')
+        .map((n) => ({
+          id: n.id,
+          content: doc ? doc.getText(`file:${n.id}`).toString() : (n.content ?? ''),
+        }));
+      await apiFetch(`/api/rooms/${room.id}/save`, {
+        method: 'POST',
+        body: JSON.stringify({ yjsStateBase64, files }),
+      });
       onNotify('Saved', 'Project files and collaborative state persisted.', 'success');
     } catch (err) {
       onNotify('Save failed', err instanceof Error ? err.message : 'Unable to save state.', 'error');

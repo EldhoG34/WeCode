@@ -45,6 +45,20 @@ export default defineConfig(() => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // Optional local proxy for Spring Boot backend (e.g. VITE_PROXY_TARGET=http://localhost:8080)
+      proxy: process.env.VITE_PROXY_TARGET
+        ? {
+            '/api': {
+              target: process.env.VITE_PROXY_TARGET,
+              changeOrigin: true,
+            },
+            '/ws': {
+              target: process.env.VITE_PROXY_TARGET.replace(/^http/i, 'ws'),
+              ws: true,
+              changeOrigin: true,
+            },
+          }
+        : undefined,
     },
   };
 });

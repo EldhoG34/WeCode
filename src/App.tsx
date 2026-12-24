@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { apiFetch, setAuthToken } from './lib/api';
+import { apiFetch, resolveWsUrl, setAuthToken } from './lib/api';
 import type {
   AuthResponse,
   BrokerEventRecord,
@@ -164,8 +164,7 @@ export default function App() {
 
     const connect = () => {
       if (cancelled) return;
-      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const socket = new WebSocket(`${proto}//${window.location.host}/ws`);
+      const socket = new WebSocket(resolveWsUrl());
       wsRef.current = socket;
 
       socket.onopen = () => {

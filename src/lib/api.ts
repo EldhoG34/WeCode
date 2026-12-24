@@ -19,6 +19,24 @@ export class ApiError extends Error {
   }
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim().replace(/\/+$/, '') ?? '';
+
+export function apiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${API_BASE_URL}${normalized}`;
+}
+
+export function resolveWsUrl(): string {
+  const configuredWs = (import.meta.env.VITE_WS_URL as string | undefined)?.trim();
+  if (configuredWs) return configuredWs;
+  if (API_BASE_URL) {
+    return `${API_BASE_URL.replace(/^http/i, 'ws')}/ws`;
+  }
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${window.location.host}/ws`;
+}
+
 export async function apiFetch<T>(
   url: string,
   options: RequestInit = {},
@@ -31,7 +49,7 @@ export async function apiFetch<T>(
     headers.set('Authorization', `Bearer ${inMemoryToken}`);
   }
 
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     ...options,
     headers,
   });
@@ -78,7 +96,7 @@ export async function streamAiRequest(
     headers.Authorization = `Bearer ${inMemoryToken}`;
   }
 
-  const res = await fetch('/api/ai/stream', {
+  const res = await fetch(apiUrl('/api/ai/stream'), {
     method: 'POST',
     headers,
     body: JSON.stringify(payload),

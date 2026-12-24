@@ -30,10 +30,23 @@ Run once with the read-only inspector enabled (executes `SELECT` queries against
 SCHEMA_INSPECT_ON_STARTUP=true FLYWAY_ENABLED=false mvn spring-boot:run
 ```
 
-## 3. Review & Approve Proposed Schema
+## 3. Apply Migrations Once Approved
 
-Review `backend/PROPOSED_SCHEMA.md` and compare every table name/column against the inspection output from Step 2. Only once approved:
+`V1__init_wecode_schema.sql`, all 10 JPA entities, repositories, services, JWT security, and REST controllers are generated. After verifying the read-only inspection output from Step 2 against `backend/PROPOSED_SCHEMA.md`, start with Flyway enabled:
 
-1. Save the finalized migration SQL to `backend/src/main/resources/db/migration/V1__init_wecode_schema.sql`.
-2. Add the matching JPA entities and Spring Data repositories.
-3. Run with `FLYWAY_ENABLED=true`.
+```bash
+FLYWAY_ENABLED=true mvn spring-boot:run
+```
+
+## REST API & WebSocket Endpoints
+
+- **Health**: `GET /api/health` (public)
+- **WebSocket**: `/ws` (auth frame `{ "type": "auth", "token": "<jwt>" }`; supports `room:join`, `room:leave`, `yjs:update`, `cursor:update`, `ping`, plus server pushes `yjs:sync`, `presence:state`, `chat:message`, `fs:change`, `room:members`, `notification:new`)
+- **Auth & Users**: `POST /api/auth/register` (public), `POST /api/auth/login` (public), `GET /api/auth/me`, `PATCH /api/auth/profile`, `GET /api/auth/users?q=`
+- **Projects & Files**: `GET /api/projects`, `POST /api/projects`, `GET/PATCH/DELETE /api/projects/{projectId}`, `POST /api/projects/{projectId}/nodes`, `PATCH/DELETE /api/projects/{projectId}/nodes/{nodeId}`
+- **Rooms, Save, Chat & Members**: `GET /api/rooms`, `POST /api/rooms`, `GET/PATCH/DELETE /api/rooms/{roomId}`, `POST /api/rooms/join-by-code`, `POST /api/rooms/{roomId}/save`, `POST /api/rooms/{roomId}/yjs-state`, `GET/POST /api/rooms/{roomId}/messages`, `POST /api/rooms/{roomId}/invite`, `PATCH/DELETE /api/rooms/{roomId}/members/{targetUserId}`
+- **Invitations & Notifications**: `GET /api/invitations`, `POST /api/invitations/{invitationId}/respond`, `GET /api/notifications`, `POST /api/notifications/read-all`, `PATCH /api/notifications/{notificationId}/read`, `DELETE /api/notifications/{notificationId}`
+- **Events**: `GET /api/events` (scoped DB-backed event log + topic offsets; Flyway `V2`)
+- **AI Assistant**: `POST /api/ai/stream` (SSE streaming via Gemini API using `GEMINI_API_KEY`), `GET/POST /api/ai/conversations`, `GET/POST /api/ai/conversations/{conversationId}/messages`, `DELETE /api/ai/conversations/{conversationId}`
+- **Code Execution**: `POST /api/execute` (HTML/Markdown previews & JSON validation; runtime execution disabled unless `WECODE_EXECUTION_ENABLED=true`)
+
