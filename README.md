@@ -1,26 +1,29 @@
 # WeCode
 
-WeCode is a real-time collaborative coding platform with a pure **React + Spring Boot + Neon PostgreSQL** stack:
+WeCode is a real-time collaborative coding platform organized into two standalone folders:
 
-- **Frontend (`src/`)**: React 19, TypeScript, Vite, Tailwind CSS, Monaco Editor, Yjs.
-- **Backend (`backend/`)**: Java 21, Spring Boot 3.4, Spring Web/WebSocket, Spring Security (JWT + BCrypt), Spring Data JPA / Hibernate, Flyway, Neon PostgreSQL.
+- **`frontend/`**: React 19, TypeScript, Vite, Tailwind CSS, Monaco Editor, Yjs.
+- **`backend/`**: Java 21, Spring Boot 3.4, Spring Web/WebSocket, Spring Security (JWT + BCrypt), Spring Data JPA / Hibernate, Flyway, Neon PostgreSQL.
 
-## Testing the Frontend Locally Against Render
+## Running the Frontend Alone (Connected to Render)
 
 The frontend is configured to connect to your Render backend (`https://wecode-s74x.onrender.com`) and WebSocket (`wss://wecode-s74x.onrender.com/ws`) by default:
 
 ```bash
+cd frontend
 npm install
 npm run dev
 ```
 
 Open `http://localhost:3000` (port `3000` and `5173` are pre-allowed by the backend CORS & WebSocket configuration).
 
-To point the frontend at a **local** Spring Boot server instead, create `.env` in the repo root:
+To point the frontend at a **local** Spring Boot server instead, create `frontend/.env`:
 
 ```env
 VITE_API_BASE_URL=http://localhost:8080
 ```
+
+You can also run `npm run dev`, `npm run build`, or `npm run lint` from the repo root—the root `package.json` forwards them directly to `frontend/`.
 
 ## Running / Deploying the Spring Boot Backend (`backend/`)
 
