@@ -14,7 +14,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
 
     private final WeCodeWebSocketHandler handler;
 
-    @Value("${wecode.cors.allowed-origins:http://localhost:3000}")
+    @Value("${wecode.cors.allowed-origins:http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173,https://wecode-s74x.onrender.com}")
     private String allowedOrigins;
 
     public WebSocketConfig(WeCodeWebSocketHandler handler) {
@@ -25,9 +25,10 @@ public class WebSocketConfig implements WebSocketConfigurer {
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         String[] origins = Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim)
+                .map(s -> s.replaceAll("/+$", ""))
                 .filter(s -> !s.isEmpty())
                 .toArray(String[]::new);
         registry.addHandler(handler, "/ws")
-                .setAllowedOrigins(origins);
+                .setAllowedOriginPatterns(origins);
     }
 }

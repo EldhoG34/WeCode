@@ -21,6 +21,9 @@ Copy `backend/.env.example` and populate it with your Neon branch connection det
 - `NEON_DIRECT_JDBC_URL`: direct (non-pooler) JDBC URL recommended for Flyway DDL advisory locks
 - `NEON_DB_USER`: database role username
 - `NEON_DB_PASSWORD`: database role password
+- `JWT_SECRET`: random signing key (32+ characters)
+- `GEMINI_API_KEY`: required for `POST /api/ai/stream`
+- `FRONTEND_ALLOWED_ORIGINS`: comma-separated origins for CORS and `/ws` (defaults include `http://localhost:3000`, `http://localhost:5173`, and `https://wecode-s74x.onrender.com`; add your deployed frontend URL later)
 
 ## 2. Inspect the Existing Schema (Read-Only)
 
