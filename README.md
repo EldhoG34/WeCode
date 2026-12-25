@@ -7,7 +7,7 @@ WeCode is a real-time collaborative coding platform organized into two standalon
 
 ## Running the Frontend Alone (Connected to Render)
 
-The frontend is configured to connect to your Render backend (`https://wecode-s74x.onrender.com`) and WebSocket (`wss://wecode-s74x.onrender.com/ws`) by default:
+The frontend is configured to connect to your Render backend (`https://wecode-1-wcpt.onrender.com`) and WebSocket (`wss://wecode-1-wcpt.onrender.com/ws`) by default:
 
 ```bash
 cd frontend
@@ -34,7 +34,7 @@ Set these environment variables on Render (or in `backend/.env` locally):
 - `NEON_DB_USER` and `NEON_DB_PASSWORD` (rotate any password previously shared in chat)
 - `JWT_SECRET` (32+ random characters)
 - `GEMINI_API_KEY` (required for `/api/ai/stream`)
-- `FRONTEND_ALLOWED_ORIGINS` (defaults to `http://localhost:3000`, `http://127.0.0.1:3000`, `http://localhost:5173`, `http://127.0.0.1:5173`, `https://wecode-s74x.onrender.com` — add your deployed frontend origin later)
+- `FRONTEND_ALLOWED_ORIGINS` (defaults to `http://localhost:3000`, `http://127.0.0.1:3000`, `http://localhost:5173`, `http://127.0.0.1:5173`, `https://wecode-1-wcpt.onrender.com` — add your deployed frontend origin later)
 - `FLYWAY_ENABLED` (keep `false` until you inspect the schema with `SCHEMA_INSPECT_ON_STARTUP=true`, then set `true`)
 - `WECODE_EXECUTION_ENABLED` (keep `false` unless running inside an isolated container)
 

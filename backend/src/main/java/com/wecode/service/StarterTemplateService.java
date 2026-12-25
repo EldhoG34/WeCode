@@ -42,11 +42,11 @@ public class StarterTemplateService {
         srcFolder.setName("src");
         srcFolder.setNodeType(FileNodeType.FOLDER);
         srcFolder.setUpdatedByUser(owner);
-        projectFileRepository.save(srcFolder);
+        ProjectFile savedSrcFolder = projectFileRepository.save(srcFolder);
 
         ProjectFile entry = new ProjectFile();
         entry.setProject(project);
-        entry.setParent(srcFolder);
+        entry.setParent(savedSrcFolder);
         entry.setNodeType(FileNodeType.FILE);
         entry.setUpdatedByUser(owner);
 

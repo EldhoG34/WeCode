@@ -1,0 +1,461 @@
+2026-12-25T09:32:15.125966691Z 	at org.springframework.beans.factory.support.DefaultListableBeanFactory.doResolveDependency(DefaultListableBeanFactory.java:1606) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.125969361Z 	at org.springframework.beans.factory.support.DefaultListableBeanFactory.resolveDependency(DefaultListableBeanFactory.java:1552) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.125972451Z 	at org.springframework.beans.factory.support.ConstructorResolver.resolveAutowiredArgument(ConstructorResolver.java:913) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.125975461Z 	at org.springframework.beans.factory.support.ConstructorResolver.createArgumentArray(ConstructorResolver.java:791) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.125983952Z 	... 59 common frames omitted
+2026-12-25T09:32:15.125987802Z Caused by: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'jpaSharedEM_entityManagerFactory': Cannot resolve reference to bean 'entityManagerFactory' while setting constructor argument
+2026-12-25T09:32:15.125997052Z 	at org.springframework.beans.factory.support.BeanDefinitionValueResolver.resolveReference(BeanDefinitionValueResolver.java:377) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.125999852Z 	at org.springframework.beans.factory.support.BeanDefinitionValueResolver.resolveValueIfNecessary(BeanDefinitionValueResolver.java:135) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126002782Z 	at org.springframework.beans.factory.support.ConstructorResolver.resolveConstructorArguments(ConstructorResolver.java:691) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126005702Z 	at org.springframework.beans.factory.support.ConstructorResolver.instantiateUsingFactoryMethod(ConstructorResolver.java:513) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126008422Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.instantiateUsingFactoryMethod(AbstractAutowireCapableBeanFactory.java:1361) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126011042Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBeanInstance(AbstractAutowireCapableBeanFactory.java:1191) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126013672Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:563) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126016592Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:523) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126019652Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:339) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126022262Z 	at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:346) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126024702Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:337) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126027602Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:202) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126030002Z 	at org.springframework.beans.factory.support.BeanDefinitionValueResolver.resolveReference(BeanDefinitionValueResolver.java:365) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126032633Z 	... 72 common frames omitted
+2026-12-25T09:32:15.126035923Z Caused by: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'entityManagerFactory' defined in class path resource [org/springframework/boot/autoconfigure/orm/jpa/HibernateJpaConfiguration.class]: [PersistenceUnit: default] Unable to build Hibernate SessionFactory; nested exception is org.hibernate.tool.schema.spi.SchemaManagementException: Schema-validation: missing table [ai_conversations]
+2026-12-25T09:32:15.126038733Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.initializeBean(AbstractAutowireCapableBeanFactory.java:1812) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126041803Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:601) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126048253Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:523) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126051233Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:339) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126054143Z 	at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:346) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126057023Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:337) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126059733Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:202) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126062213Z 	at org.springframework.beans.factory.support.BeanDefinitionValueResolver.resolveReference(BeanDefinitionValueResolver.java:365) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126065223Z 	... 84 common frames omitted
+2026-12-25T09:32:15.126079854Z Caused by: jakarta.persistence.PersistenceException: [PersistenceUnit: default] Unable to build Hibernate SessionFactory; nested exception is org.hibernate.tool.schema.spi.SchemaManagementException: Schema-validation: missing table [ai_conversations]
+2026-12-25T09:32:15.126083154Z 	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.buildNativeEntityManagerFactory(AbstractEntityManagerFactoryBean.java:431) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126086134Z 	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.afterPropertiesSet(AbstractEntityManagerFactoryBean.java:400) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126088954Z 	at org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean.afterPropertiesSet(LocalContainerEntityManagerFactoryBean.java:366) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126091904Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.invokeInitMethods(AbstractAutowireCapableBeanFactory.java:1859) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126094624Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.initializeBean(AbstractAutowireCapableBeanFactory.java:1808) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126097554Z 	... 91 common frames omitted
+2026-12-25T09:32:15.126100164Z Caused by: org.hibernate.tool.schema.spi.SchemaManagementException: Schema-validation: missing table [ai_conversations]
+2026-12-25T09:32:15.126102754Z 	at org.hibernate.tool.schema.internal.AbstractSchemaValidator.validateTable(AbstractSchemaValidator.java:136) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:15.126105704Z 	at org.hibernate.tool.schema.internal.GroupedSchemaValidatorImpl.validateTables(GroupedSchemaValidatorImpl.java:46) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:15.126108404Z 	at org.hibernate.tool.schema.internal.AbstractSchemaValidator.performValidation(AbstractSchemaValidator.java:99) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:15.126111124Z 	at org.hibernate.tool.schema.internal.AbstractSchemaValidator.doValidation(AbstractSchemaValidator.java:77) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:15.126113924Z 	at org.hibernate.tool.schema.spi.SchemaManagementToolCoordinator.performDatabaseAction(SchemaManagementToolCoordinator.java:289) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:15.126116454Z 	at org.hibernate.tool.schema.spi.SchemaManagementToolCoordinator.lambda$process$5(SchemaManagementToolCoordinator.java:144) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:15.126119854Z 	at java.base/java.util.HashMap.forEach(Unknown Source) ~[na:na]
+2026-12-25T09:32:15.126126495Z 	at org.hibernate.tool.schema.spi.SchemaManagementToolCoordinator.process(SchemaManagementToolCoordinator.java:141) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:15.126129775Z 	at org.hibernate.boot.internal.SessionFactoryObserverForSchemaExport.sessionFactoryCreated(SessionFactoryObserverForSchemaExport.java:37) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:15.126134665Z 	at org.hibernate.internal.SessionFactoryObserverChain.sessionFactoryCreated(SessionFactoryObserverChain.java:35) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:15.126137695Z 	at org.hibernate.internal.SessionFactoryImpl.<init>(SessionFactoryImpl.java:324) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:15.126140415Z 	at org.hibernate.boot.internal.SessionFactoryBuilderImpl.build(SessionFactoryBuilderImpl.java:463) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:15.126143145Z 	at org.hibernate.jpa.boot.internal.EntityManagerFactoryBuilderImpl.build(EntityManagerFactoryBuilderImpl.java:1517) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:15.126146075Z 	at org.springframework.orm.jpa.vendor.SpringHibernateJpaPersistenceProvider.createContainerEntityManagerFactory(SpringHibernateJpaPersistenceProvider.java:66) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126148845Z 	at org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean.createNativeEntityManagerFactory(LocalContainerEntityManagerFactoryBean.java:390) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126151695Z 	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.buildNativeEntityManagerFactory(AbstractEntityManagerFactoryBean.java:419) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:15.126154625Z 	... 95 common frames omitted
+2026-12-25T09:32:15.126157095Z 
+2026-12-25T09:32:27.633845095Z ==> Instance srv-dcn2k1avcj2c73cbf0s0-kn8pq restarted
+2026-12-25T09:32:31.15076074Z 2026-12-25T09:32:31.150Z  INFO 1 --- [wecode-backend] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-25T09:32:31.687801197Z 2026-12-25T09:32:31.686Z ERROR 1 --- [wecode-backend] [           main] j.LocalContainerEntityManagerFactoryBean : Failed to initialize JPA EntityManagerFactory: [PersistenceUnit: default] Unable to build Hibernate SessionFactory; nested exception is org.hibernate.tool.schema.spi.SchemaManagementException: Schema-validation: missing table [ai_conversations]
+2026-12-25T09:32:31.687974201Z 2026-12-25T09:32:31.687Z ERROR 1 --- [wecode-backend] [           main] o.s.b.web.embedded.tomcat.TomcatStarter  : Error starting Tomcat context. Exception: org.springframework.beans.factory.UnsatisfiedDependencyException. Message: Error creating bean with name 'jwtAuthenticationFilter' defined in URL [jar:nested:/app/app.jar/!BOOT-INF/classes/!/com/wecode/security/JwtAuthenticationFilter.class]: Unsatisfied dependency expressed through constructor parameter 1: Error creating bean with name 'userRepository' defined in com.wecode.repository.UserRepository defined in @EnableJpaRepositories declared on JpaRepositoriesRegistrar.EnableJpaRepositoriesConfiguration: Cannot resolve reference to bean 'jpaSharedEM_entityManagerFactory' while setting bean property 'entityManager'
+2026-12-25T09:32:32.151757237Z 2026-12-25T09:32:32.151Z  INFO 1 --- [wecode-backend] [           main] o.apache.catalina.core.StandardService   : Stopping service [Tomcat]
+2026-12-25T09:32:32.249793332Z 2026-12-25T09:32:32.248Z  WARN 1 --- [wecode-backend] [           main] o.a.c.loader.WebappClassLoaderBase       : The web application [ROOT] appears to have started a thread named [WeCodeNeonPool housekeeper] but has failed to stop it. This is very likely to create a memory leak. Stack trace of thread:
+2026-12-25T09:32:32.249818772Z  java.base/jdk.internal.misc.Unsafe.park(Native Method)
+2026-12-25T09:32:32.249824033Z  java.base/java.util.concurrent.locks.LockSupport.parkNanos(Unknown Source)
+2026-12-25T09:32:32.249830663Z  java.base/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(Unknown Source)
+2026-12-25T09:32:32.249835143Z  java.base/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(Unknown Source)
+2026-12-25T09:32:32.249839583Z  java.base/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(Unknown Source)
+2026-12-25T09:32:32.249843983Z  java.base/java.util.concurrent.ThreadPoolExecutor.getTask(Unknown Source)
+2026-12-25T09:32:32.249848333Z  java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source)
+2026-12-25T09:32:32.249865354Z  java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(Unknown Source)
+2026-12-25T09:32:32.249868744Z  java.base/java.lang.Thread.run(Unknown Source)
+2026-12-25T09:32:32.251892944Z 2026-12-25T09:32:32.251Z  WARN 1 --- [wecode-backend] [           main] ConfigServletWebServerApplicationContext : Exception encountered during context initialization - cancelling refresh attempt: org.springframework.context.ApplicationContextException: Unable to start web server
+2026-12-25T09:32:32.252172081Z 2026-12-25T09:32:32.251Z  INFO 1 --- [wecode-backend] [           main] com.zaxxer.hikari.HikariDataSource       : WeCodeNeonPool - Shutdown initiated...
+2026-12-25T09:32:32.475388368Z 2026-12-25T09:32:32.474Z  INFO 1 --- [wecode-backend] [           main] com.zaxxer.hikari.HikariDataSource       : WeCodeNeonPool - Shutdown completed.
+2026-12-25T09:32:32.54885709Z 2026-12-25T09:32:32.548Z  INFO 1 --- [wecode-backend] [           main] .s.b.a.l.ConditionEvaluationReportLogger : 
+2026-12-25T09:32:32.5488765Z 
+2026-12-25T09:32:32.548880291Z Error starting ApplicationContext. To display the condition evaluation report re-run your application with 'debug' enabled.
+2026-12-25T09:32:32.852761609Z 2026-12-25T09:32:32.847Z ERROR 1 --- [wecode-backend] [           main] o.s.boot.SpringApplication               : Application run failed
+2026-12-25T09:32:32.852779669Z 
+2026-12-25T09:32:32.852783329Z org.springframework.context.ApplicationContextException: Unable to start web server
+2026-12-25T09:32:32.852787999Z 	at org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext.onRefresh(ServletWebServerApplicationContext.java:170) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.85279888Z 	at org.springframework.context.support.AbstractApplicationContext.refresh(AbstractApplicationContext.java:621) ~[spring-context-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.85280097Z 	at org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext.refresh(ServletWebServerApplicationContext.java:146) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.85280386Z 	at org.springframework.boot.SpringApplication.refresh(SpringApplication.java:752) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.85280591Z 	at org.springframework.boot.SpringApplication.refreshContext(SpringApplication.java:439) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.85280853Z 	at org.springframework.boot.SpringApplication.run(SpringApplication.java:318) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.85281289Z 	at org.springframework.boot.SpringApplication.run(SpringApplication.java:1361) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.85281501Z 	at org.springframework.boot.SpringApplication.run(SpringApplication.java:1350) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.85281731Z 	at com.wecode.WeCodeApplication.main(WeCodeApplication.java:10) ~[!/:0.1.0-SNAPSHOT]
+2026-12-25T09:32:32.85282038Z 	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Unknown Source) ~[na:na]
+2026-12-25T09:32:32.8528241Z 	at java.base/java.lang.reflect.Method.invoke(Unknown Source) ~[na:na]
+2026-12-25T09:32:32.85282706Z 	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:102) ~[app.jar:0.1.0-SNAPSHOT]
+2026-12-25T09:32:32.85283004Z 	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:64) ~[app.jar:0.1.0-SNAPSHOT]
+2026-12-25T09:32:32.852833011Z 	at org.springframework.boot.loader.launch.JarLauncher.main(JarLauncher.java:40) ~[app.jar:0.1.0-SNAPSHOT]
+2026-12-25T09:32:32.852835971Z Caused by: org.springframework.boot.web.server.WebServerException: Unable to start embedded Tomcat
+2026-12-25T09:32:32.852838861Z 	at org.springframework.boot.web.embedded.tomcat.TomcatWebServer.initialize(TomcatWebServer.java:147) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852854981Z 	at org.springframework.boot.web.embedded.tomcat.TomcatWebServer.<init>(TomcatWebServer.java:107) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852857481Z 	at org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory.getTomcatWebServer(TomcatServletWebServerFactory.java:520) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852859391Z 	at org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory.getWebServer(TomcatServletWebServerFactory.java:222) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852862121Z 	at org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext.createWebServer(ServletWebServerApplicationContext.java:193) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852863951Z 	at org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext.onRefresh(ServletWebServerApplicationContext.java:167) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852866211Z 	... 13 common frames omitted
+2026-12-25T09:32:32.852868772Z Caused by: org.springframework.beans.factory.UnsatisfiedDependencyException: Error creating bean with name 'jwtAuthenticationFilter' defined in URL [jar:nested:/app/app.jar/!BOOT-INF/classes/!/com/wecode/security/JwtAuthenticationFilter.class]: Unsatisfied dependency expressed through constructor parameter 1: Error creating bean with name 'userRepository' defined in com.wecode.repository.UserRepository defined in @EnableJpaRepositories declared on JpaRepositoriesRegistrar.EnableJpaRepositoriesConfiguration: Cannot resolve reference to bean 'jpaSharedEM_entityManagerFactory' while setting bean property 'entityManager'
+2026-12-25T09:32:32.852871032Z 	at org.springframework.beans.factory.support.ConstructorResolver.createArgumentArray(ConstructorResolver.java:804) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852872972Z 	at org.springframework.beans.factory.support.ConstructorResolver.autowireConstructor(ConstructorResolver.java:240) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852874862Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.autowireConstructor(AbstractAutowireCapableBeanFactory.java:1381) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852883462Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBeanInstance(AbstractAutowireCapableBeanFactory.java:1218) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852885532Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:563) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852887412Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:523) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852889302Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:339) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852891252Z 	at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:346) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852893082Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:337) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852894932Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:207) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852896782Z 	at org.springframework.boot.web.servlet.ServletContextInitializerBeans.getOrderedBeansOfType(ServletContextInitializerBeans.java:211) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852898682Z 	at org.springframework.boot.web.servlet.ServletContextInitializerBeans.addAsRegistrationBean(ServletContextInitializerBeans.java:174) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852904112Z 	at org.springframework.boot.web.servlet.ServletContextInitializerBeans.addAsRegistrationBean(ServletContextInitializerBeans.java:169) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852906082Z 	at org.springframework.boot.web.servlet.ServletContextInitializerBeans.addAdaptableBeans(ServletContextInitializerBeans.java:154) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852907933Z 	at org.springframework.boot.web.servlet.ServletContextInitializerBeans.<init>(ServletContextInitializerBeans.java:87) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852910253Z 	at org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext.getServletContextInitializerBeans(ServletWebServerApplicationContext.java:271) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852912053Z 	at org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext.selfInitialize(ServletWebServerApplicationContext.java:245) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852913933Z 	at org.springframework.boot.web.embedded.tomcat.TomcatStarter.onStartup(TomcatStarter.java:52) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852915823Z 	at org.apache.catalina.core.StandardContext.startInternal(StandardContext.java:4467) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852917693Z 	at org.apache.catalina.util.LifecycleBase.start(LifecycleBase.java:164) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852919483Z 	at org.apache.catalina.core.ContainerBase$StartChild.call(ContainerBase.java:1203) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852921303Z 	at org.apache.catalina.core.ContainerBase$StartChild.call(ContainerBase.java:1193) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852923263Z 	at java.base/java.util.concurrent.FutureTask.run(Unknown Source) ~[na:na]
+2026-12-25T09:32:32.852925163Z 	at org.apache.tomcat.util.threads.InlineExecutorService.execute(InlineExecutorService.java:75) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852926983Z 	at java.base/java.util.concurrent.AbstractExecutorService.submit(Unknown Source) ~[na:na]
+2026-12-25T09:32:32.852928813Z 	at org.apache.catalina.core.ContainerBase.startInternal(ContainerBase.java:749) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852930783Z 	at org.apache.catalina.core.StandardHost.startInternal(StandardHost.java:772) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852932623Z 	at org.apache.catalina.util.LifecycleBase.start(LifecycleBase.java:164) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852934443Z 	at org.apache.catalina.core.ContainerBase$StartChild.call(ContainerBase.java:1203) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852936233Z 	at org.apache.catalina.core.ContainerBase$StartChild.call(ContainerBase.java:1193) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852938103Z 	at java.base/java.util.concurrent.FutureTask.run(Unknown Source) ~[na:na]
+2026-12-25T09:32:32.852939993Z 	at org.apache.tomcat.util.threads.InlineExecutorService.execute(InlineExecutorService.java:75) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852946703Z 	at java.base/java.util.concurrent.AbstractExecutorService.submit(Unknown Source) ~[na:na]
+2026-12-25T09:32:32.852948663Z 	at org.apache.catalina.core.ContainerBase.startInternal(ContainerBase.java:749) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852950474Z 	at org.apache.catalina.core.StandardEngine.startInternal(StandardEngine.java:203) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852952314Z 	at org.apache.catalina.util.LifecycleBase.start(LifecycleBase.java:164) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852956984Z 	at org.apache.catalina.core.StandardService.startInternal(StandardService.java:415) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852958854Z 	at org.apache.catalina.util.LifecycleBase.start(LifecycleBase.java:164) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852960714Z 	at org.apache.catalina.core.StandardServer.startInternal(StandardServer.java:870) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852962514Z 	at org.apache.catalina.util.LifecycleBase.start(LifecycleBase.java:164) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852964314Z 	at org.apache.catalina.startup.Tomcat.start(Tomcat.java:437) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T09:32:32.852966144Z 	at org.springframework.boot.web.embedded.tomcat.TomcatWebServer.initialize(TomcatWebServer.java:128) ~[spring-boot-3.4.3.jar!/:3.4.3]
+2026-12-25T09:32:32.852967984Z 	... 18 common frames omitted
+2026-12-25T09:32:32.852970584Z Caused by: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'userRepository' defined in com.wecode.repository.UserRepository defined in @EnableJpaRepositories declared on JpaRepositoriesRegistrar.EnableJpaRepositoriesConfiguration: Cannot resolve reference to bean 'jpaSharedEM_entityManagerFactory' while setting bean property 'entityManager'
+2026-12-25T09:32:32.852972424Z 	at org.springframework.beans.factory.support.BeanDefinitionValueResolver.resolveReference(BeanDefinitionValueResolver.java:377) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852974274Z 	at org.springframework.beans.factory.support.BeanDefinitionValueResolver.resolveValueIfNecessary(BeanDefinitionValueResolver.java:135) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852976164Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.applyPropertyValues(AbstractAutowireCapableBeanFactory.java:1711) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852977984Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.populateBean(AbstractAutowireCapableBeanFactory.java:1460) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852979834Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:600) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852981644Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:523) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852983504Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:339) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852985334Z 	at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:346) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852987134Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:337) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852989024Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:202) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852990844Z 	at org.springframework.beans.factory.support.DefaultListableBeanFactory.doResolveDependency(DefaultListableBeanFactory.java:1606) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852992655Z 	at org.springframework.beans.factory.support.DefaultListableBeanFactory.resolveDependency(DefaultListableBeanFactory.java:1552) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852994435Z 	at org.springframework.beans.factory.support.ConstructorResolver.resolveAutowiredArgument(ConstructorResolver.java:913) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.852996235Z 	at org.springframework.beans.factory.support.ConstructorResolver.createArgumentArray(ConstructorResolver.java:791) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853000535Z 	... 59 common frames omitted
+2026-12-25T09:32:32.853003035Z Caused by: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'jpaSharedEM_entityManagerFactory': Cannot resolve reference to bean 'entityManagerFactory' while setting constructor argument
+2026-12-25T09:32:32.853009215Z 	at org.springframework.beans.factory.support.BeanDefinitionValueResolver.resolveReference(BeanDefinitionValueResolver.java:377) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853011225Z 	at org.springframework.beans.factory.support.BeanDefinitionValueResolver.resolveValueIfNecessary(BeanDefinitionValueResolver.java:135) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853013085Z 	at org.springframework.beans.factory.support.ConstructorResolver.resolveConstructorArguments(ConstructorResolver.java:691) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853014975Z 	at org.springframework.beans.factory.support.ConstructorResolver.instantiateUsingFactoryMethod(ConstructorResolver.java:513) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853016845Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.instantiateUsingFactoryMethod(AbstractAutowireCapableBeanFactory.java:1361) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853018725Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBeanInstance(AbstractAutowireCapableBeanFactory.java:1191) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853020575Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:563) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853024275Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:523) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853026165Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:339) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853028055Z 	at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:346) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853029885Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:337) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853031736Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:202) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853033605Z 	at org.springframework.beans.factory.support.BeanDefinitionValueResolver.resolveReference(BeanDefinitionValueResolver.java:365) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853035485Z 	... 72 common frames omitted
+2026-12-25T09:32:32.853059346Z Caused by: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'entityManagerFactory' defined in class path resource [org/springframework/boot/autoconfigure/orm/jpa/HibernateJpaConfiguration.class]: [PersistenceUnit: default] Unable to build Hibernate SessionFactory; nested exception is org.hibernate.tool.schema.spi.SchemaManagementException: Schema-validation: missing table [ai_conversations]
+2026-12-25T09:32:32.853061316Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.initializeBean(AbstractAutowireCapableBeanFactory.java:1812) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853063126Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:601) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853067536Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:523) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853069586Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:339) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853071546Z 	at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:346) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853073457Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:337) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853075426Z 	at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:202) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853077297Z 	at org.springframework.beans.factory.support.BeanDefinitionValueResolver.resolveReference(BeanDefinitionValueResolver.java:365) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853079097Z 	... 84 common frames omitted
+2026-12-25T09:32:32.853091857Z Caused by: jakarta.persistence.PersistenceException: [PersistenceUnit: default] Unable to build Hibernate SessionFactory; nested exception is org.hibernate.tool.schema.spi.SchemaManagementException: Schema-validation: missing table [ai_conversations]
+2026-12-25T09:32:32.853094727Z 	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.buildNativeEntityManagerFactory(AbstractEntityManagerFactoryBean.java:431) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853097827Z 	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.afterPropertiesSet(AbstractEntityManagerFactoryBean.java:400) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853101217Z 	at org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean.afterPropertiesSet(LocalContainerEntityManagerFactoryBean.java:366) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853104067Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.invokeInitMethods(AbstractAutowireCapableBeanFactory.java:1859) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853106947Z 	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.initializeBean(AbstractAutowireCapableBeanFactory.java:1808) ~[spring-beans-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853109807Z 	... 91 common frames omitted
+2026-12-25T09:32:32.853112538Z Caused by: org.hibernate.tool.schema.spi.SchemaManagementException: Schema-validation: missing table [ai_conversations]
+2026-12-25T09:32:32.853115467Z 	at org.hibernate.tool.schema.internal.AbstractSchemaValidator.validateTable(AbstractSchemaValidator.java:136) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:32.853118148Z 	at org.hibernate.tool.schema.internal.GroupedSchemaValidatorImpl.validateTables(GroupedSchemaValidatorImpl.java:46) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:32.853121118Z 	at org.hibernate.tool.schema.internal.AbstractSchemaValidator.performValidation(AbstractSchemaValidator.java:99) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:32.853123998Z 	at org.hibernate.tool.schema.internal.AbstractSchemaValidator.doValidation(AbstractSchemaValidator.java:77) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:32.853126988Z 	at org.hibernate.tool.schema.spi.SchemaManagementToolCoordinator.performDatabaseAction(SchemaManagementToolCoordinator.java:289) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:32.853130288Z 	at org.hibernate.tool.schema.spi.SchemaManagementToolCoordinator.lambda$process$5(SchemaManagementToolCoordinator.java:144) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:32.853133348Z 	at java.base/java.util.HashMap.forEach(Unknown Source) ~[na:na]
+2026-12-25T09:32:32.853138858Z 	at org.hibernate.tool.schema.spi.SchemaManagementToolCoordinator.process(SchemaManagementToolCoordinator.java:141) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:32.853140848Z 	at org.hibernate.boot.internal.SessionFactoryObserverForSchemaExport.sessionFactoryCreated(SessionFactoryObserverForSchemaExport.java:37) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:32.853142708Z 	at org.hibernate.internal.SessionFactoryObserverChain.sessionFactoryCreated(SessionFactoryObserverChain.java:35) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:32.853144628Z 	at org.hibernate.internal.SessionFactoryImpl.<init>(SessionFactoryImpl.java:324) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:32.853146458Z 	at org.hibernate.boot.internal.SessionFactoryBuilderImpl.build(SessionFactoryBuilderImpl.java:463) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:32.853148258Z 	at org.hibernate.jpa.boot.internal.EntityManagerFactoryBuilderImpl.build(EntityManagerFactoryBuilderImpl.java:1517) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T09:32:32.853150328Z 	at org.springframework.orm.jpa.vendor.SpringHibernateJpaPersistenceProvider.createContainerEntityManagerFactory(SpringHibernateJpaPersistenceProvider.java:66) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853152239Z 	at org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean.createNativeEntityManagerFactory(LocalContainerEntityManagerFactoryBean.java:390) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853154159Z 	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.buildNativeEntityManagerFactory(AbstractEntityManagerFactoryBean.java:419) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T09:32:32.853156059Z 	... 95 common frames omitted
+2026-12-25T09:32:32.853157799Z 
+2026-12-25T09:32:34.07465685Z ==> Exited with status 1
+2026-12-25T09:32:34.080330151Z ==> Common ways to troubleshoot your deploy: https://render.com/docs/troubleshooting-deploys
+2026-12-25T09:32:34.433542902Z ==> Instance srv-dcn2k1avcj2c73cbf0s0-4mdnm restarted
+2026-12-25T09:32:46.285560851Z 
+2026-12-25T09:32:46.285606742Z   .   ____          _            __ _ _
+2026-12-25T09:32:46.285612352Z  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+2026-12-25T09:32:46.285615352Z ( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+2026-12-25T09:32:46.285618073Z  \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+2026-12-25T09:32:46.285620522Z   '  |____| .__|_| |_|_| |_\__, | / / / /
+2026-12-25T09:32:46.285623082Z  =========|_|==============|___/=/_/_/_/
+2026-12-25T09:32:46.285625473Z 
+2026-12-25T09:32:46.387351413Z  :: Spring Boot ::                (v3.4.3)
+2026-12-25T09:32:46.387367373Z 
+2026-12-25T09:32:47.58863612Z 2026-12-25T09:32:47.586Z  INFO 1 --- [wecode-backend] [           main] com.wecode.WeCodeApplication             : Starting WeCodeApplication v0.1.0-SNAPSHOT using Java 21.0.13.1 with PID 1 (/app/app.jar started by wecode in /app)
+2026-12-25T09:32:47.589969309Z 2026-12-25T09:32:47.589Z  INFO 1 --- [wecode-backend] [           main] com.wecode.WeCodeApplication             : The following 1 profile is active: "prod"
+2026-12-25T09:38:50.624383491Z ==> Deploying...
+2026-12-25T09:38:50.705359438Z ==> Setting WEB_CONCURRENCY=1 by default, based on available CPUs in the instance
+2026-12-25T09:39:16.75625624Z 
+2026-12-25T09:39:16.75630584Z   .   ____          _            __ _ _
+2026-12-25T09:39:16.756312214Z  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+2026-12-25T09:39:16.756314623Z ( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+2026-12-25T09:39:16.756316764Z  \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+2026-12-25T09:39:16.756318934Z   '  |____| .__|_| |_|_| |_\__, | / / / /
+2026-12-25T09:39:16.756321041Z  =========|_|==============|___/=/_/_/_/
+2026-12-25T09:39:16.756323334Z 
+2026-12-25T09:39:16.8522619Z  :: Spring Boot ::                (v3.4.3)
+2026-12-25T09:39:16.852288209Z 
+2026-12-25T09:39:18.351662333Z 2026-12-25T09:39:18.349Z  INFO 1 --- [wecode-backend] [           main] com.wecode.WeCodeApplication             : Starting WeCodeApplication v0.1.0-SNAPSHOT using Java 21.0.13.1 with PID 1 (/app/app.jar started by wecode in /app)
+2026-12-25T09:39:18.352660087Z 2026-12-25T09:39:18.352Z  INFO 1 --- [wecode-backend] [           main] com.wecode.WeCodeApplication             : The following 1 profile is active: "prod"
+2026-12-25T09:39:35.15344557Z 2026-12-25T09:39:35.152Z  INFO 1 --- [wecode-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-25T09:39:37.552392307Z 2026-12-25T09:39:37.551Z  INFO 1 --- [wecode-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 1795 ms. Found 12 JPA repository interfaces.
+2026-12-25T09:39:50.251428302Z 2026-12-25T09:39:50.251Z  INFO 1 --- [wecode-backend] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 10000 (http)
+2026-12-25T09:39:50.553915723Z 2026-12-25T09:39:50.553Z  INFO 1 --- [wecode-backend] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-25T09:39:50.650311199Z 2026-12-25T09:39:50.649Z  INFO 1 --- [wecode-backend] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.36]
+2026-12-25T09:39:52.251741909Z 2026-12-25T09:39:52.251Z  INFO 1 --- [wecode-backend] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-12-25T09:39:52.253371275Z 2026-12-25T09:39:52.253Z  INFO 1 --- [wecode-backend] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 32998 ms
+2026-12-25T09:39:52.751737445Z 2026-12-25T09:39:52.751Z  WARN 1 --- [wecode-backend] [           main] com.wecode.security.JwtService           : JWT_SECRET is unset or shorter than 32 characters; generated an ephemeral in-memory signing key.
+2026-12-25T12:13:01.11125909Z 
+2026-12-25T12:13:01.111294371Z   .   ____          _            __ _ _
+2026-12-25T12:13:01.111302051Z  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+2026-12-25T12:13:01.111304331Z ( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+2026-12-25T12:13:01.111306341Z  \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+2026-12-25T12:13:01.111308391Z   '  |____| .__|_| |_|_| |_\__, | / / / /
+2026-12-25T12:13:01.111310301Z  =========|_|==============|___/=/_/_/_/
+2026-12-25T12:13:01.111312132Z 
+2026-12-25T12:13:01.210784942Z  :: Spring Boot ::                (v3.4.3)
+2026-12-25T12:13:01.210808052Z 
+2026-12-25T12:13:02.608155546Z 2026-12-25T12:13:02.516Z  INFO 1 --- [wecode-backend] [           main] com.wecode.WeCodeApplication             : Starting WeCodeApplication v0.1.0-SNAPSHOT using Java 21.0.13.1 with PID 1 (/app/app.jar started by wecode in /app)
+2026-12-25T12:13:02.610779688Z 2026-12-25T12:13:02.610Z  INFO 1 --- [wecode-backend] [           main] com.wecode.WeCodeApplication             : The following 1 profile is active: "prod"
+2026-12-25T12:13:17.807762903Z 2026-12-25T12:13:17.807Z  INFO 1 --- [wecode-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-25T12:13:19.707845876Z 2026-12-25T12:13:19.707Z  INFO 1 --- [wecode-backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 1404 ms. Found 12 JPA repository interfaces.
+2026-12-25T12:13:32.010381562Z 2026-12-25T12:13:32.010Z  INFO 1 --- [wecode-backend] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 10000 (http)
+2026-12-25T12:13:32.308900292Z 2026-12-25T12:13:32.308Z  INFO 1 --- [wecode-backend] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-25T12:13:32.309234111Z 2026-12-25T12:13:32.309Z  INFO 1 --- [wecode-backend] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.36]
+2026-12-25T12:13:33.908027636Z 2026-12-25T12:13:33.907Z  INFO 1 --- [wecode-backend] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-12-25T12:13:33.909344462Z 2026-12-25T12:13:33.909Z  INFO 1 --- [wecode-backend] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 30296 ms
+2026-12-25T12:13:34.510029034Z 2026-12-25T12:13:34.509Z  WARN 1 --- [wecode-backend] [           main] com.wecode.security.JwtService           : JWT_SECRET is unset or shorter than 32 characters; generated an ephemeral in-memory signing key.
+2026-12-25T12:13:49.210862012Z 2026-12-25T12:13:49.209Z  INFO 1 --- [wecode-backend] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://ep-jolly-truth-bmvk24yl.c-18.us-east-1.aws.neon.tech/neondb?sslmode=require&channelBinding=require (PostgreSQL 18.7)
+2026-12-25T12:13:49.634747451Z 2026-12-25T12:13:49.634Z  WARN 1 --- [wecode-backend] [           main] o.f.c.internal.database.base.Database    : Flyway upgrade recommended: PostgreSQL 18.7 is newer than this version of Flyway and support has not been tested. The latest supported version of PostgreSQL is 17.
+2026-12-25T12:13:50.712769839Z 2026-12-25T12:13:50.711Z  INFO 1 --- [wecode-backend] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 2 migrations (execution time 00:00.769s)
+2026-12-25T12:13:52.745893276Z 2026-12-25T12:13:52.745Z  INFO 1 --- [wecode-backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 2
+2026-12-25T12:13:52.813265183Z 2026-12-25T12:13:52.812Z  INFO 1 --- [wecode-backend] [           main] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+2026-12-25T12:13:54.710865858Z 2026-12-25T12:13:54.709Z  INFO 1 --- [wecode-backend] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-25T12:13:55.511890926Z 2026-12-25T12:13:55.511Z  INFO 1 --- [wecode-backend] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.8.Final
+2026-12-25T12:13:56.21366999Z 2026-12-25T12:13:56.213Z  INFO 1 --- [wecode-backend] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-12-25T12:14:01.01674987Z 2026-12-25T12:14:01.016Z  INFO 1 --- [wecode-backend] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-25T12:14:01.612570381Z 2026-12-25T12:14:01.612Z  INFO 1 --- [wecode-backend] [           main] com.zaxxer.hikari.HikariDataSource       : WeCodeNeonPool - Starting...
+2026-12-25T12:14:02.709060476Z 2026-12-25T12:14:02.708Z  INFO 1 --- [wecode-backend] [           main] com.zaxxer.hikari.pool.HikariPool        : WeCodeNeonPool - Added connection org.postgresql.jdbc.PgConnection@1325f967
+2026-12-25T12:14:02.710750503Z 2026-12-25T12:14:02.710Z  INFO 1 --- [wecode-backend] [           main] com.zaxxer.hikari.HikariDataSource       : WeCodeNeonPool - Start completed.
+2026-12-25T12:14:03.311541952Z 2026-12-25T12:14:03.311Z  WARN 1 --- [wecode-backend] [           main] org.hibernate.orm.deprecation            : HHH90000025: PostgreSQLDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-12-25T12:14:04.009251836Z 2026-12-25T12:14:04.008Z  INFO 1 --- [wecode-backend] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+2026-12-25T12:14:04.009281397Z 	Database JDBC URL [Connecting through datasource 'HikariDataSource (WeCodeNeonPool)']
+2026-12-25T12:14:04.009285657Z 	Database driver: undefined/unknown
+2026-12-25T12:14:04.009289677Z 	Database version: 18.7
+2026-12-25T12:14:04.009295168Z 	Autocommit mode: undefined/unknown
+2026-12-25T12:14:04.009297858Z 	Isolation level: undefined/unknown
+2026-12-25T12:14:04.009300548Z 	Minimum pool size: undefined/unknown
+2026-12-25T12:14:04.009303488Z 	Maximum pool size: undefined/unknown
+2026-12-25T12:13:58.834640022Z 2026-12-25T12:13:58.832Z ERROR 1 --- [wecode-backend] [io-10000-exec-5] c.w.exception.GlobalExceptionHandler     : Unhandled backend exception
+2026-12-25T12:13:58.834676594Z 
+2026-12-25T12:13:58.834683844Z org.springframework.dao.InvalidDataAccessApiUsageException: org.hibernate.TransientObjectException: persistent instance references an unsaved transient instance of 'com.wecode.domain.entity.ProjectFile' (save the transient instance before flushing)
+2026-12-25T12:13:58.834690105Z 	at org.springframework.orm.jpa.EntityManagerFactoryUtils.convertJpaAccessExceptionIfPossible(EntityManagerFactoryUtils.java:368) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834696525Z 	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.translateExceptionIfPossible(HibernateJpaDialect.java:246) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834717226Z 	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.translateExceptionIfPossible(AbstractEntityManagerFactoryBean.java:560) ~[spring-orm-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834721476Z 	at org.springframework.dao.support.ChainedPersistenceExceptionTranslator.translateExceptionIfPossible(ChainedPersistenceExceptionTranslator.java:61) ~[spring-tx-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834725187Z 	at org.springframework.dao.support.DataAccessUtils.translateIfNecessary(DataAccessUtils.java:343) ~[spring-tx-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834728687Z 	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:160) ~[spring-tx-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834732167Z 	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184) ~[spring-aop-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834736367Z 	at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:136) ~[spring-data-jpa-3.4.3.jar!/:3.4.3]
+2026-12-25T12:13:58.834739957Z 	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184) ~[spring-aop-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834743988Z 	at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:223) ~[spring-aop-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834748188Z 	at jdk.proxy2/jdk.proxy2.$Proxy144.existsByRoomCodeIgnoreCase(Unknown Source) ~[na:na]
+2026-12-25T12:13:58.834752208Z 	at com.wecode.service.ProjectService.generateUniqueRoomCode(ProjectService.java:427) ~[!/:0.1.0-SNAPSHOT]
+2026-12-25T12:13:58.834756329Z 	at com.wecode.service.ProjectService.createProjectWithOptionalRoom(ProjectService.java:109) ~[!/:0.1.0-SNAPSHOT]
+2026-12-25T12:13:58.834759539Z 	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Unknown Source) ~[na:na]
+2026-12-25T12:13:58.834764349Z 	at java.base/java.lang.reflect.Method.invoke(Unknown Source) ~[na:na]
+2026-12-25T12:13:58.834767619Z 	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359) ~[spring-aop-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834771419Z 	at org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint(ReflectiveMethodInvocation.java:196) ~[spring-aop-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.83477481Z 	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:163) ~[spring-aop-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.8347782Z 	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:380) ~[spring-tx-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.83478165Z 	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119) ~[spring-tx-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.83478524Z 	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184) ~[spring-aop-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.83478871Z 	at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:727) ~[spring-aop-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834792731Z 	at com.wecode.service.ProjectService$$SpringCGLIB$$0.createProjectWithOptionalRoom(<generated>) ~[!/:0.1.0-SNAPSHOT]
+2026-12-25T12:13:58.834796381Z 	at com.wecode.controller.ProjectController.createProject(ProjectController.java:48) ~[!/:0.1.0-SNAPSHOT]
+2026-12-25T12:13:58.834799941Z 	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Unknown Source) ~[na:na]
+2026-12-25T12:13:58.834803491Z 	at java.base/java.lang.reflect.Method.invoke(Unknown Source) ~[na:na]
+2026-12-25T12:13:58.834812532Z 	at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:257) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834828313Z 	at org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:190) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834832373Z 	at org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:118) ~[spring-webmvc-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834836103Z 	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod(RequestMappingHandlerAdapter.java:986) ~[spring-webmvc-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834839553Z 	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal(RequestMappingHandlerAdapter.java:891) ~[spring-webmvc-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834842883Z 	at org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle(AbstractHandlerMethodAdapter.java:87) ~[spring-webmvc-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834846574Z 	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:1088) ~[spring-webmvc-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834850024Z 	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:978) ~[spring-webmvc-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834853574Z 	at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1014) ~[spring-webmvc-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834857134Z 	at org.springframework.web.servlet.FrameworkServlet.doPost(FrameworkServlet.java:914) ~[spring-webmvc-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834865285Z 	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:590) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.834868645Z 	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885) ~[spring-webmvc-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834872155Z 	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:658) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.834875785Z 	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:195) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.834879136Z 	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.834882646Z 	at org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:51) ~[tomcat-embed-websocket-10.1.36.jar!/:na]
+2026-12-25T12:13:58.834886046Z 	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.834889726Z 	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.834893397Z 	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:110) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834896947Z 	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.834900457Z 	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.834903837Z 	at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:108) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834907617Z 	at org.springframework.security.web.FilterChainProxy.lambda$doFilterInternal$3(FilterChainProxy.java:231) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.834918328Z 	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:365) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.834921858Z 	at org.springframework.security.web.access.intercept.AuthorizationFilter.doFilter(AuthorizationFilter.java:101) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.834925248Z 	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.834928739Z 	at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:126) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.834931999Z 	at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:120) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.834935599Z 	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.83494935Z 	at org.springframework.security.web.session.SessionManagementFilter.doFilter(SessionManagementFilter.java:131) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.83495328Z 	at org.springframework.security.web.session.SessionManagementFilter.doFilter(SessionManagementFilter.java:85) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.83495683Z 	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.834960461Z 	at org.springframework.security.web.authentication.AnonymousAuthenticationFilter.doFilter(AnonymousAuthenticationFilter.java:100) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.834964031Z 	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.834967531Z 	at org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter.doFilter(SecurityContextHolderAwareRequestFilter.java:179) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.834970911Z 	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.834974611Z 	at org.springframework.security.web.savedrequest.RequestCacheAwareFilter.doFilter(RequestCacheAwareFilter.java:63) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.834978111Z 	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.834981882Z 	at com.wecode.security.JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:56) ~[!/:0.1.0-SNAPSHOT]
+2026-12-25T12:13:58.834985242Z 	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.834992572Z 	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.834996263Z 	at org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(LogoutFilter.java:107) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835000253Z 	at org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(LogoutFilter.java:93) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835003443Z 	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835007023Z 	at org.springframework.web.filter.CorsFilter.doFilterInternal(CorsFilter.java:91) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835016674Z 	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835020024Z 	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835023714Z 	at org.springframework.security.web.header.HeaderWriterFilter.doHeadersAfter(HeaderWriterFilter.java:90) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835027234Z 	at org.springframework.security.web.header.HeaderWriterFilter.doFilterInternal(HeaderWriterFilter.java:75) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835030785Z 	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835034185Z 	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835037515Z 	at org.springframework.security.web.context.SecurityContextHolderFilter.doFilter(SecurityContextHolderFilter.java:82) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835041095Z 	at org.springframework.security.web.context.SecurityContextHolderFilter.doFilter(SecurityContextHolderFilter.java:69) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835044625Z 	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835048346Z 	at org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter.doFilterInternal(WebAsyncManagerIntegrationFilter.java:62) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835051846Z 	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835069887Z 	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835074147Z 	at org.springframework.security.web.session.DisableEncodeUrlFilter.doFilterInternal(DisableEncodeUrlFilter.java:42) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835080377Z 	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835084208Z 	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835087498Z 	at org.springframework.security.web.FilterChainProxy.doFilterInternal(FilterChainProxy.java:233) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835090958Z 	at org.springframework.security.web.FilterChainProxy.doFilter(FilterChainProxy.java:191) ~[spring-security-web-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.835094438Z 	at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:113) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835097829Z 	at org.springframework.web.servlet.handler.HandlerMappingIntrospector.lambda$createCacheFilter$3(HandlerMappingIntrospector.java:243) ~[spring-webmvc-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835101709Z 	at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:113) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835105079Z 	at org.springframework.web.filter.CompositeFilter.doFilter(CompositeFilter.java:74) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835108699Z 	at org.springframework.security.config.annotation.web.configuration.WebMvcSecurityConfiguration$CompositeFilterChainProxy.doFilter(WebMvcSecurityConfiguration.java:238) ~[spring-security-config-6.4.3.jar!/:6.4.3]
+2026-12-25T12:13:58.83511847Z 	at org.springframework.web.filter.DelegatingFilterProxy.invokeDelegate(DelegatingFilterProxy.java:362) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.83512177Z 	at org.springframework.web.filter.DelegatingFilterProxy.doFilter(DelegatingFilterProxy.java:278) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.83512522Z 	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.83512861Z 	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835132111Z 	at org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835135961Z 	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835139211Z 	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835142871Z 	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835146301Z 	at org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835149672Z 	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835153252Z 	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835156562Z 	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835163082Z 	at org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:201) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835166762Z 	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835169993Z 	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835173383Z 	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835176853Z 	at org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:167) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835180203Z 	at org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:90) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835195374Z 	at org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:483) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835199664Z 	at org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:115) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835203085Z 	at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:93) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835206555Z 	at org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:74) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835210035Z 	at org.apache.catalina.valves.RemoteIpValve.invoke(RemoteIpValve.java:731) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835218826Z 	at org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:344) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835222266Z 	at org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:397) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835225916Z 	at org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:63) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835229346Z 	at org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:905) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835232926Z 	at org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:1743) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835236117Z 	at org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:52) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835239557Z 	at org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1190) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835243007Z 	at org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:659) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835246617Z 	at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:63) ~[tomcat-embed-core-10.1.36.jar!/:na]
+2026-12-25T12:13:58.835250787Z 	at java.base/java.lang.Thread.run(Unknown Source) ~[na:na]
+2026-12-25T12:13:58.835254588Z Caused by: java.lang.IllegalStateException: org.hibernate.TransientObjectException: persistent instance references an unsaved transient instance of 'com.wecode.domain.entity.ProjectFile' (save the transient instance before flushing)
+2026-12-25T12:13:58.835258198Z 	at org.hibernate.internal.ExceptionConverterImpl.convert(ExceptionConverterImpl.java:157) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835261698Z 	at org.hibernate.query.spi.AbstractSelectionQuery.list(AbstractSelectionQuery.java:151) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835265378Z 	at org.hibernate.query.Query.getResultList(Query.java:120) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835268968Z 	at org.springframework.data.jpa.repository.query.JpaQueryExecution$ExistsExecution.doExecute(JpaQueryExecution.java:316) ~[spring-data-jpa-3.4.3.jar!/:3.4.3]
+2026-12-25T12:13:58.835272519Z 	at org.springframework.data.jpa.repository.query.JpaQueryExecution.execute(JpaQueryExecution.java:93) ~[spring-data-jpa-3.4.3.jar!/:3.4.3]
+2026-12-25T12:13:58.835275979Z 	at org.springframework.data.jpa.repository.query.AbstractJpaQuery.doExecute(AbstractJpaQuery.java:152) ~[spring-data-jpa-3.4.3.jar!/:3.4.3]
+2026-12-25T12:13:58.835279269Z 	at org.springframework.data.jpa.repository.query.AbstractJpaQuery.execute(AbstractJpaQuery.java:140) ~[spring-data-jpa-3.4.3.jar!/:3.4.3]
+2026-12-25T12:13:58.835282999Z 	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.doInvoke(RepositoryMethodInvoker.java:170) ~[spring-data-commons-3.4.3.jar!/:3.4.3]
+2026-12-25T12:13:58.835286449Z 	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.invoke(RepositoryMethodInvoker.java:158) ~[spring-data-commons-3.4.3.jar!/:3.4.3]
+2026-12-25T12:13:58.83529025Z 	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.doInvoke(QueryExecutorMethodInterceptor.java:170) ~[spring-data-commons-3.4.3.jar!/:3.4.3]
+2026-12-25T12:13:58.83529372Z 	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.invoke(QueryExecutorMethodInterceptor.java:149) ~[spring-data-commons-3.4.3.jar!/:3.4.3]
+2026-12-25T12:13:58.83529722Z 	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184) ~[spring-aop-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835305971Z 	at org.springframework.data.projection.DefaultMethodInvokingMethodInterceptor.invoke(DefaultMethodInvokingMethodInterceptor.java:69) ~[spring-data-commons-3.4.3.jar!/:3.4.3]
+2026-12-25T12:13:58.835318022Z 	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184) ~[spring-aop-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835321912Z 	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:380) ~[spring-tx-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835324622Z 	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119) ~[spring-tx-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835327192Z 	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184) ~[spring-aop-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835330152Z 	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:138) ~[spring-tx-6.2.3.jar!/:6.2.3]
+2026-12-25T12:13:58.835333922Z 	... 120 common frames omitted
+2026-12-25T12:13:58.835337092Z Caused by: org.hibernate.TransientObjectException: persistent instance references an unsaved transient instance of 'com.wecode.domain.entity.ProjectFile' (save the transient instance before flushing)
+2026-12-25T12:13:58.835339853Z 	at org.hibernate.engine.spi.CascadingActions$9.cascade(CascadingActions.java:382) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835345453Z 	at org.hibernate.engine.spi.CascadingActions$9.cascade(CascadingActions.java:372) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835348313Z 	at org.hibernate.engine.internal.Cascade.cascadeToOne(Cascade.java:570) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835351273Z 	at org.hibernate.engine.internal.Cascade.cascadeAssociation(Cascade.java:492) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835354024Z 	at org.hibernate.engine.internal.Cascade.cascadeProperty(Cascade.java:253) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835356884Z 	at org.hibernate.engine.internal.Cascade.cascade(Cascade.java:192) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835364554Z 	at org.hibernate.event.internal.AbstractFlushingEventListener.prepareEntityFlushes(AbstractFlushingEventListener.java:169) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835367704Z 	at org.hibernate.event.internal.AbstractFlushingEventListener.preFlush(AbstractFlushingEventListener.java:107) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835372345Z 	at org.hibernate.event.internal.DefaultAutoFlushEventListener.onAutoPreFlush(DefaultAutoFlushEventListener.java:104) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835375245Z 	at org.hibernate.event.service.internal.EventListenerGroupImpl.fireEventOnEachListener(EventListenerGroupImpl.java:127) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835377875Z 	at org.hibernate.internal.SessionImpl.autoPreFlush(SessionImpl.java:1391) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835380835Z 	at org.hibernate.query.sqm.internal.ConcreteSqmSelectQueryPlan.withCacheableSqmInterpretation(ConcreteSqmSelectQueryPlan.java:382) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835383405Z 	at org.hibernate.query.sqm.internal.ConcreteSqmSelectQueryPlan.performList(ConcreteSqmSelectQueryPlan.java:362) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835386015Z 	at org.hibernate.query.sqm.internal.QuerySqmImpl.doList(QuerySqmImpl.java:380) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835388875Z 	at org.hibernate.query.spi.AbstractSelectionQuery.list(AbstractSelectionQuery.java:143) ~[hibernate-core-6.6.8.Final.jar!/:6.6.8.Final]
+2026-12-25T12:13:58.835396586Z 	... 136 common frames omitted
+2026-12-25T12:13:58.835399376Z 
+2026-12-25T12:14:27.710610793Z 2026-12-25T12:14:27.710Z  INFO 1 --- [wecode-backend] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-25T12:14:28.510461186Z 2026-12-25T12:14:28.510Z  INFO 1 --- [wecode-backend] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-25T12:14:32.712224742Z 2026-12-25T12:14:32.711Z  INFO 1 --- [wecode-backend] [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.

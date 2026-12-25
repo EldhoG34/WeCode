@@ -243,7 +243,7 @@ public class ProjectService {
                 : null);
         node.setContent(req.nodeType() == FileNodeType.FILE ? (req.content() == null ? "" : req.content()) : null);
         node.setUpdatedByUser(actor);
-        projectFileRepository.save(node);
+        node = projectFileRepository.save(node);
         project.setUpdatedAt(Instant.now());
 
         FileNodeDto dto = toFileDto(node);

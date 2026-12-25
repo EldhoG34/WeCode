@@ -19,7 +19,7 @@ export class ApiError extends Error {
   }
 }
 
-const DEFAULT_API_BASE_URL = 'https://wecode-s74x.onrender.com';
+const DEFAULT_API_BASE_URL = 'https://wecode-1-wcpt.onrender.com';
 const rawApiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
 const API_BASE_URL = (rawApiBase || DEFAULT_API_BASE_URL).replace(/\/+$/, '');
 
