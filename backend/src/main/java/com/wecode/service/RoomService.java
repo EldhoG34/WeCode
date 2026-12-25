@@ -372,6 +372,7 @@ public class RoomService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "The room owner role cannot be modified.");
         }
         member.setRole(nextRole);
+        wsRegistry.updateUserRoleInRoom(roomId, targetUserId, nextRole);
         wsRegistry.broadcastRoomMembersChanged(roomId);
         return toDetail(room, callerRole);
     }
@@ -390,6 +391,7 @@ public class RoomService {
         RoomMember member = roomMemberRepository.findByRoomIdAndUserId(roomId, targetUserId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found."));
         roomMemberRepository.delete(member);
+        wsRegistry.removeUserFromRoom(roomId, targetUserId);
         wsRegistry.broadcastRoomMembersChanged(roomId);
     }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Editor, { loader, type OnMount } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor';
 import editorWorker from 'monaco-editor/editor/editor.worker.js?worker';
@@ -87,6 +87,7 @@ interface CodeEditorPaneProps {
   language: SupportedLanguage;
   fallbackContent: string;
   yDoc: Y.Doc | null;
+  ySynced: boolean;
   yReadyVersion: number;
   readOnly: boolean;
   theme: 'dark' | 'light';
@@ -110,6 +111,7 @@ export function CodeEditorPane({
   language,
   fallbackContent,
   yDoc,
+  ySynced,
   yReadyVersion,
   readOnly,
   theme,
@@ -122,14 +124,28 @@ export function CodeEditorPane({
   onRegisterEditorActions,
 }: CodeEditorPaneProps) {
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
+  const [editorReady, setEditorReady] = useState(false);
   const applyingRemoteRef = useRef(false);
   const widgetsRef = useRef<monaco.editor.IContentWidget[]>([]);
   const decorationsRef = useRef<monaco.editor.IEditorDecorationsCollection | null>(null);
   const styleTagRef = useRef<HTMLStyleElement | null>(null);
 
+  const onCursorChangeRef = useRef(onCursorChange);
+  const onContentChangeRef = useRef(onContentChange);
+  const onSelectionChangeRef = useRef(onSelectionChange);
+  const onSaveShortcutRef = useRef(onSaveShortcut);
+
+  useEffect(() => {
+    onCursorChangeRef.current = onCursorChange;
+    onContentChangeRef.current = onContentChange;
+    onSelectionChangeRef.current = onSelectionChange;
+    onSaveShortcutRef.current = onSaveShortcut;
+  }, [onCursorChange, onContentChange, onSelectionChange, onSaveShortcut]);
+
   const handleMount: OnMount = (editor, monacoInstance) => {
     editorRef.current = editor;
     decorationsRef.current = editor.createDecorationsCollection([]);
+    editor.getModel()?.setEOL(monacoInstance.editor.EndOfLineSequence.LF);
 
     monacoInstance.editor.defineTheme('wecode-dark', {
       base: 'vs-dark',
@@ -159,12 +175,12 @@ export function CodeEditorPane({
     monacoInstance.editor.setTheme(theme === 'dark' ? 'wecode-dark' : 'wecode-light');
 
     editor.addCommand(monacoInstance.KeyMod.CtrlCmd | monacoInstance.KeyCode.KeyS, () => {
-      onSaveShortcut();
+      onSaveShortcutRef.current();
     });
 
     editor.onDidChangeCursorPosition((e) => {
       const sel = editor.getSelection();
-      onCursorChange({
+      onCursorChangeRef.current({
         lineNumber: e.position.lineNumber,
         column: e.position.column,
         selectionStartLineNumber: sel?.startLineNumber,
@@ -178,9 +194,9 @@ export function CodeEditorPane({
       const sel = editor.getSelection();
       const model = editor.getModel();
       if (sel && model && !sel.isEmpty()) {
-        onSelectionChange(model.getValueInRange(sel));
+        onSelectionChangeRef.current(model.getValueInRange(sel));
       } else {
-        onSelectionChange('');
+        onSelectionChangeRef.current('');
       }
     });
 
@@ -214,6 +230,8 @@ export function CodeEditorPane({
         return '';
       },
     });
+
+    setEditorReady(true);
   };
 
   // Sync theme changes dynamically
@@ -221,58 +239,87 @@ export function CodeEditorPane({
     monaco.editor.setTheme(theme === 'dark' ? 'wecode-dark' : 'wecode-light');
   }, [theme]);
 
-  // Bind active file to Yjs Y.Text
+  // Bind active file to Yjs Y.Text once both Monaco and Y.Doc are ready
   useEffect(() => {
     const editor = editorRef.current;
-    if (!yDoc || !editor) return;
+    if (!editorReady || !yDoc || !editor) return;
 
     const yText = yDoc.getText(`file:${fileId}`);
+    const initMap = yDoc.getMap<boolean>('meta:init');
     const model = editor.getModel();
+    if (model) {
+      model.setEOL(monaco.editor.EndOfLineSequence.LF);
+    }
 
     const syncFromYjs = () => {
       const activeEditor = editorRef.current;
       const activeModel = activeEditor?.getModel();
       if (!activeEditor || !activeModel) return;
+      const current = activeModel.getValue();
       const yValue = yText.toString();
-      if (activeModel.getValue() !== yValue) {
-        applyingRemoteRef.current = true;
-        const prevPos = activeEditor.getPosition();
-        const prevScroll = activeEditor.getScrollTop();
-        activeModel.pushEditOperations(
-          [],
-          [{ range: activeModel.getFullModelRange(), text: yValue }],
-          () => null,
-        );
-        if (prevPos) {
-          const lineCount = activeModel.getLineCount();
-          const lineNumber = Math.min(prevPos.lineNumber, lineCount);
-          const colMax = activeModel.getLineMaxColumn(lineNumber);
-          activeEditor.setPosition({ lineNumber, column: Math.min(prevPos.column, colMax) });
-        }
-        activeEditor.setScrollTop(prevScroll);
-        applyingRemoteRef.current = false;
-        onContentChange(yValue);
+      if (current === yValue) return;
+
+      // Compute minimal single-range diff to preserve cursor position & scroll smoothly
+      let start = 0;
+      const minLen = Math.min(current.length, yValue.length);
+      while (start < minLen && current.charCodeAt(start) === yValue.charCodeAt(start)) {
+        start++;
       }
+      let endCurrent = current.length;
+      let endNext = yValue.length;
+      while (
+        endCurrent > start &&
+        endNext > start &&
+        current.charCodeAt(endCurrent - 1) === yValue.charCodeAt(endNext - 1)
+      ) {
+        endCurrent--;
+        endNext--;
+      }
+
+      const startPos = activeModel.getPositionAt(start);
+      const endPos = activeModel.getPositionAt(endCurrent);
+      const editRange = new monaco.Range(
+        startPos.lineNumber,
+        startPos.column,
+        endPos.lineNumber,
+        endPos.column,
+      );
+      const insertText = yValue.slice(start, endNext);
+
+      applyingRemoteRef.current = true;
+      const prevScroll = activeEditor.getScrollTop();
+      try {
+        activeModel.applyEdits([
+          { range: editRange, text: insertText, forceMoveMarkers: false },
+        ]);
+        activeEditor.setScrollTop(prevScroll);
+      } finally {
+        applyingRemoteRef.current = false;
+      }
+      onContentChangeRef.current(yValue);
     };
 
-    // Initial sync
-    const initialVal = yText.toString();
-    if (model && initialVal !== model.getValue()) {
-      if (initialVal.length > 0 || yReadyVersion > 0) {
+    // Initial sync: pull existing CRDT text, or seed DB content once server sync confirms room is empty
+    if (model) {
+      if (yText.length > 0 || initMap.get(fileId)) {
         syncFromYjs();
-      } else if (fallbackContent.length > 0 && !readOnly) {
-        applyMinimalYjsDiff(yText, fallbackContent, 'local-init');
+      } else if (ySynced && fallbackContent.length > 0 && !readOnly) {
+        yDoc.transact(() => {
+          initMap.set(fileId, true);
+          applyMinimalYjsDiff(yText, fallbackContent, 'local-init');
+        }, 'local-init');
       }
     }
 
-    const observer = () => {
+    const observer = (_event: Y.YTextEvent, transaction: Y.Transaction) => {
+      if (transaction.origin === 'local') return;
       syncFromYjs();
     };
     yText.observe(observer);
     return () => {
       yText.unobserve(observer);
     };
-  }, [yDoc, fileId, yReadyVersion, fallbackContent, readOnly, onContentChange]);
+  }, [editorReady, yDoc, fileId, ySynced, yReadyVersion, fallbackContent, readOnly]);
 
   // Render live remote collaborator cursors & selection highlights in Monaco
   useEffect(() => {
@@ -394,7 +441,11 @@ export function CodeEditorPane({
           onContentChange(next);
           if (!applyingRemoteRef.current && yDoc && !readOnly) {
             const yText = yDoc.getText(`file:${fileId}`);
-            applyMinimalYjsDiff(yText, next, 'local');
+            const initMap = yDoc.getMap<boolean>('meta:init');
+            yDoc.transact(() => {
+              if (!initMap.get(fileId)) initMap.set(fileId, true);
+              applyMinimalYjsDiff(yText, next, 'local');
+            }, 'local');
           }
         }}
         options={{

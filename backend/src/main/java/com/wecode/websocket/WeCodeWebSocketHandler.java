@@ -147,14 +147,13 @@ public class WeCodeWebSocketHandler extends TextWebSocketHandler {
             registry.broadcastRoomPresence(prevRoom);
         }
 
-        if (room.getYjsState() != null && room.getYjsState().length > 0) {
-            Map<String, Object> sync = new LinkedHashMap<>();
-            sync.put("type", "yjs:sync");
-            sync.put("roomId", roomId.toString());
-            sync.put("state", Base64.getEncoder().encodeToString(room.getYjsState()));
-            sync.put("role", role.toJson());
-            registry.sendJson(state.session, sync);
-        }
+        boolean hasState = room.getYjsState() != null && room.getYjsState().length > 0;
+        Map<String, Object> sync = new LinkedHashMap<>();
+        sync.put("type", "yjs:sync");
+        sync.put("roomId", roomId.toString());
+        sync.put("state", hasState ? Base64.getEncoder().encodeToString(room.getYjsState()) : null);
+        sync.put("role", role.toJson());
+        registry.sendJson(state.session, sync);
 
         // Replay any buffered incremental Yjs updates since the last saved snapshot
         List<String> updates = registry.getBufferedYjsUpdates(roomId);
@@ -166,16 +165,19 @@ public class WeCodeWebSocketHandler extends TextWebSocketHandler {
             ));
         }
 
+        Map<String, Object> synced = new LinkedHashMap<>();
+        synced.put("type", "yjs:synced");
+        synced.put("roomId", roomId.toString());
+        synced.put("hasState", hasState || !updates.isEmpty());
+        registry.sendJson(state.session, synced);
+
         registry.broadcastRoomPresence(roomId);
     }
 
     private void handleYjsUpdate(ClientState state, Map<String, Object> msg) {
         if (state.roomId == null) return;
-        Optional<CollaborationRoom> roomOpt = roomRepository.findById(state.roomId);
-        if (roomOpt.isEmpty()) return;
 
-        MemberRole liveRole = resolveLiveRole(roomOpt.get(), state.userId);
-        state.role = liveRole;
+        MemberRole liveRole = state.role;
         if (liveRole == null || !liveRole.canEdit()) {
             registry.sendJson(state.session, Map.of(
                     "type", "error",

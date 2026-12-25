@@ -128,8 +128,14 @@ export function WorkspaceView({
   const [activeCode, setActiveCode] = useState('');
   const [pendingDebugPrompt, setPendingDebugPrompt] = useState<string | null>(null);
 
+  const [yDoc, setYDoc] = useState<Y.Doc | null>(null);
+  const [ySynced, setYSynced] = useState(false);
   const [yReadyVersion, setYReadyVersion] = useState(0);
   const yDocRef = useRef<Y.Doc | null>(null);
+  const canEditRef = useRef(false);
+  const showRightDockRef = useRef(showRightDock);
+  const rightTabRef = useRef(rightTab);
+  const hasPendingLocalUpdatesRef = useRef(false);
   const editorActionsRef = useRef<{
     replaceAll: (code: string) => void;
     insertAtCursor: (code: string) => void;
@@ -152,34 +158,72 @@ export function WorkspaceView({
   const canEdit = room.myRole === 'owner' || room.myRole === 'admin' || room.myRole === 'editor';
   const canManage = room.myRole === 'owner' || room.myRole === 'admin';
 
+  useEffect(() => {
+    canEditRef.current = canEdit;
+  }, [canEdit]);
+
+  useEffect(() => {
+    showRightDockRef.current = showRightDock;
+    rightTabRef.current = rightTab;
+  }, [showRightDock, rightTab]);
+
   // Keep activeCode initialized when switching files
   useEffect(() => {
     if (!activeFile) {
       setActiveCode('');
       return;
     }
-    const yText = yDocRef.current?.getText(`file:${activeFile.id}`);
+    const yText = yDoc?.getText(`file:${activeFile.id}`);
     setActiveCode(yText ? yText.toString() || activeFile.content || '' : activeFile.content || '');
-  }, [activeFile?.id, activeFile?.content]);
+  }, [activeFile?.id, activeFile?.content, yDoc]);
 
-  // Create local Yjs Doc per room and wire WS sync
+  // Create local Yjs Doc once per room (never destroy on WS reconnect) and wire WS sync
   useEffect(() => {
     const doc = new Y.Doc();
     yDocRef.current = doc;
+    hasPendingLocalUpdatesRef.current = false;
+    setYSynced(false);
+
+    // Apply persisted snapshot immediately if present (idempotent when WS sends yjs:sync)
+    if (room.yjsStateBase64) {
+      try {
+        Y.applyUpdate(doc, base64ToUint8(room.yjsStateBase64), 'server-sync');
+        setYReadyVersion((v) => v + 1);
+      } catch (err) {
+        console.error('Failed to apply initial room Yjs state:', err);
+      }
+    }
+
+    setYDoc(doc);
+
+    const flushPendingState = () => {
+      if (!hasPendingLocalUpdatesRef.current || !canEditRef.current) return;
+      const sent = wsSend({
+        type: 'yjs:update',
+        roomId: room.id,
+        update: uint8ToBase64(Y.encodeStateAsUpdate(doc)),
+      });
+      if (sent) {
+        hasPendingLocalUpdatesRef.current = false;
+      }
+    };
 
     const handleLocalUpdate = (update: Uint8Array, origin: unknown) => {
       if (origin === 'remote' || origin === 'server-sync') return;
-      if (!canEdit) return;
-      wsSend({
+      if (!canEditRef.current) return;
+      const sent = wsSend({
         type: 'yjs:update',
         roomId: room.id,
         update: uint8ToBase64(update),
       });
+      if (!sent) {
+        hasPendingLocalUpdatesRef.current = true;
+      }
     };
 
     doc.on('update', handleLocalUpdate);
 
-    // Join room once WS connects
+    // Join room if WS is already open & authenticated
     wsSend({ type: 'room:join', roomId: room.id });
 
     // Load initial chat history
@@ -196,13 +240,15 @@ export function WorkspaceView({
 
       if (msg.roomId && msg.roomId !== room.id) return;
 
-      if (type === 'yjs:sync' && typeof msg.state === 'string') {
-        try {
-          Y.applyUpdate(doc, base64ToUint8(msg.state), 'server-sync');
-          setYReadyVersion((v) => v + 1);
-        } catch (err) {
-          console.error('Failed to apply initial Yjs snapshot:', err);
+      if (type === 'yjs:sync') {
+        if (typeof msg.state === 'string' && msg.state.length > 0) {
+          try {
+            Y.applyUpdate(doc, base64ToUint8(msg.state), 'server-sync');
+          } catch (err) {
+            console.error('Failed to apply initial Yjs snapshot:', err);
+          }
         }
+        setYReadyVersion((v) => v + 1);
         return;
       }
 
@@ -215,15 +261,25 @@ export function WorkspaceView({
         return;
       }
 
+      if (type === 'yjs:synced') {
+        setYSynced(true);
+        setYReadyVersion((v) => v + 1);
+        flushPendingState();
+        return;
+      }
+
       if (type === 'presence:state' && Array.isArray(msg.participants)) {
         setParticipants(msg.participants as PresenceParticipant[]);
+        // Backward compatibility: older backend may omit yjs:synced on empty rooms
+        setYSynced(true);
+        flushPendingState();
         return;
       }
 
       if (type === 'chat:message' && msg.message) {
         const incoming = msg.message as ChatMessage;
         setMessages((prev) => (prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]));
-        if (!(showRightDock && rightTab === 'chat') && incoming.userId !== currentUser.id) {
+        if (!(showRightDockRef.current && rightTabRef.current === 'chat') && incoming.userId !== currentUser.id) {
           setUnreadChat((c) => c + 1);
         }
         return;
@@ -255,9 +311,14 @@ export function WorkspaceView({
       wsSend({ type: 'room:leave', roomId: room.id });
       doc.destroy();
       yDocRef.current = null;
+      setYDoc(null);
+      setYSynced(false);
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room.id, wsConnected]);
+  }, [room.id]);
+
+  // Suppress unused warning while keeping prop signature consistent
+  void wsConnected;
 
   // Reset unread chat count when opening chat tab
   useEffect(() => {
@@ -795,7 +856,8 @@ export function WorkspaceView({
                 fileName={activeFile.name}
                 language={activeFile.language ?? 'plaintext'}
                 fallbackContent={activeFile.content ?? ''}
-                yDoc={yDocRef.current}
+                yDoc={yDoc}
+                ySynced={ySynced}
                 yReadyVersion={yReadyVersion}
                 readOnly={!canEdit}
                 theme={theme}

@@ -94,6 +94,7 @@ export interface RoomSummary {
 export interface RoomDetail extends RoomSummary {
   members: RoomMember[];
   nodes: ProjectNode[];
+  yjsStateBase64?: string | null;
 }
 
 export interface InvitationRecord {

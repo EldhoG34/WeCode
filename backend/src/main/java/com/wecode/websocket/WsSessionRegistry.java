@@ -22,7 +22,7 @@ import org.springframework.web.socket.WebSocketSession;
 public class WsSessionRegistry {
 
     private static final Logger log = LoggerFactory.getLogger(WsSessionRegistry.class);
-    private static final int MAX_BUFFERED_UPDATES_PER_ROOM = 250;
+    private static final int MAX_BUFFERED_UPDATES_PER_ROOM = 2000;
 
     private final ObjectMapper objectMapper;
     private final Map<String, ClientState> sessions = new ConcurrentHashMap<>();
@@ -213,6 +213,37 @@ public class WsSessionRegistry {
 
     public void broadcastRoomMembersChanged(UUID roomId) {
         broadcastToRoom(roomId, Map.of("type", "room:members", "roomId", roomId.toString()), null);
+    }
+
+    public void updateUserRoleInRoom(UUID roomId, UUID userId, MemberRole nextRole) {
+        Set<String> ids = roomSessions.get(roomId);
+        if (ids == null) return;
+        for (String id : ids) {
+            ClientState st = sessions.get(id);
+            if (st != null && userId.equals(st.userId)) {
+                st.role = nextRole;
+            }
+        }
+    }
+
+    public void removeUserFromRoom(UUID roomId, UUID userId) {
+        Set<String> ids = roomSessions.get(roomId);
+        if (ids == null) return;
+        boolean changed = false;
+        for (String id : new ArrayList<>(ids)) {
+            ClientState st = sessions.get(id);
+            if (st != null && userId.equals(st.userId)) {
+                leaveRoom(st);
+                sendJson(st.session, Map.of(
+                        "type", "error",
+                        "message", "You were removed from this room"
+                ));
+                changed = true;
+            }
+        }
+        if (changed) {
+            broadcastRoomPresence(roomId);
+        }
     }
 
     public void broadcastNodeChange(List<UUID> roomIds, String action, Object nodePayload, String actorName) {
