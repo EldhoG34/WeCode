@@ -14,11 +14,13 @@ import {
   Play,
   Save,
   Sparkles,
+  Square,
   Sun,
   Users,
   X,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
+import { abortActiveExecution, runInBrowser, type WorkspaceSourceFile } from '../lib/browserRunner';
 import { buildRoomInviteUrl, LANGUAGE_LABELS } from '../lib/format';
 import type {
   ChatMessage,
@@ -32,7 +34,7 @@ import type {
 } from '../shared/types';
 import { AiAssistantPanel } from './AiAssistantPanel';
 import { Avatar } from './Avatar';
-import { BottomConsole } from './BottomConsole';
+import { BottomConsole, type PreviewConsoleEntry } from './BottomConsole';
 import { ChatPanel } from './ChatPanel';
 import { CodeEditorPane } from './CodeEditorPane';
 import { FileExplorer } from './FileExplorer';
@@ -122,6 +124,9 @@ export function WorkspaceView({
 
   const [execResult, setExecResult] = useState<ExecutionResult | null>(null);
   const [running, setRunning] = useState(false);
+  const [runningMessage, setRunningMessage] = useState('');
+  const [previewToken, setPreviewToken] = useState<string | undefined>(undefined);
+  const [previewRunKey, setPreviewRunKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [selectedCode, setSelectedCode] = useState('');
@@ -308,6 +313,7 @@ export function WorkspaceView({
     return () => {
       unsubscribe();
       doc.off('update', handleLocalUpdate);
+      abortActiveExecution();
       wsSend({ type: 'room:leave', roomId: room.id });
       doc.destroy();
       yDocRef.current = null;
@@ -451,27 +457,98 @@ export function WorkspaceView({
     }
   }
 
+  function buildWorkspaceSourceFiles(): WorkspaceSourceFile[] {
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const doc = yDocRef.current;
+    return nodes
+      .filter((n) => n.type === 'file')
+      .map((n) => {
+        const segments = [n.name];
+        let parentId = n.parentId;
+        const visited = new Set<string>([n.id]);
+        while (parentId && !visited.has(parentId)) {
+          visited.add(parentId);
+          const parent = byId.get(parentId);
+          if (!parent) break;
+          segments.unshift(parent.name);
+          parentId = parent.parentId;
+        }
+        const liveContent = doc ? doc.getText(`file:${n.id}`).toString() : '';
+        return {
+          path: segments.join('/'),
+          name: n.name,
+          content: liveContent || n.content || '',
+        };
+      });
+  }
+
+  function handleStopCode() {
+    abortActiveExecution();
+    setRunning(false);
+    setRunningMessage('');
+  }
+
+  const handlePreviewConsole = useCallback((entry: PreviewConsoleEntry) => {
+    setExecResult((prev) => {
+      if (!prev || prev.mode !== 'preview') return prev;
+      if (entry.level === 'clear') {
+        return { ...prev, stdout: '', stderr: '' };
+      }
+      if (entry.level === 'error' || entry.level === 'warn') {
+        const prefix = entry.level === 'warn' ? '[warn] ' : '';
+        const nextErr = prev.stderr ? `${prev.stderr}\n${prefix}${entry.text}` : `${prefix}${entry.text}`;
+        return { ...prev, ok: entry.level === 'warn' ? prev.ok : false, stderr: nextErr };
+      }
+      const nextOut = prev.stdout ? `${prev.stdout}\n${entry.text}` : entry.text;
+      return { ...prev, stdout: nextOut };
+    });
+  }, []);
+
   async function handleRunCode() {
     if (!activeFile || running) return;
     setShowConsole(true);
     setRunning(true);
-    const code = yDocRef.current?.getText(`file:${activeFile.id}`).toString() || activeCode;
+    setRunningMessage('Preparing sandbox...');
+    const language = activeFile.language ?? 'plaintext';
+    const doc = yDocRef.current;
+    const yVal = doc ? doc.getText(`file:${activeFile.id}`).toString() : '';
+    const code = yVal || activeCode;
+
     try {
+      const browserOut = await runInBrowser({
+        code,
+        language,
+        fileName: activeFile.name,
+        workspaceFiles: buildWorkspaceSourceFiles(),
+        onStatus: (msg) => setRunningMessage(msg),
+      });
+
+      if (browserOut) {
+        setPreviewToken(browserOut.previewToken);
+        setPreviewRunKey((k) => k + 1);
+        setExecResult(browserOut.result);
+        return;
+      }
+
+      setRunningMessage(`Running ${language} on backend runner...`);
+      setPreviewToken(undefined);
       const res = await apiFetch<{ result: ExecutionResult }>('/api/execute', {
         method: 'POST',
         body: JSON.stringify({
           code,
-          language: activeFile.language ?? 'plaintext',
+          language,
           roomId: room.id,
           fileName: activeFile.name,
         }),
       });
+      setPreviewRunKey((k) => k + 1);
       setExecResult(res.result);
     } catch (err) {
+      setPreviewToken(undefined);
       setExecResult({
         ok: false,
         mode: 'sandbox',
-        language: activeFile.language ?? 'plaintext',
+        language,
         stdout: '',
         stderr: err instanceof Error ? err.message : 'Execution request failed.',
         durationMs: 0,
@@ -480,6 +557,7 @@ export function WorkspaceView({
       });
     } finally {
       setRunning(false);
+      setRunningMessage('');
     }
   }
 
@@ -642,15 +720,26 @@ export function WorkspaceView({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => void handleRunCode()}
-            disabled={!activeFile || running}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Play className="h-3.5 w-3.5 fill-current" />
-            {running ? 'Running' : 'Run'}
-          </button>
+          {running ? (
+            <button
+              type="button"
+              onClick={handleStopCode}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Square className="h-3 w-3 fill-current" />
+              Stop
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void handleRunCode()}
+              disabled={!activeFile}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Play className="h-3.5 w-3.5 fill-current" />
+              Run
+            </button>
+          )}
 
           <div className="h-5 w-px bg-slate-200 dark:bg-[#1E2532] mx-0.5 hidden sm:block" />
 
@@ -888,6 +977,11 @@ export function WorkspaceView({
               <BottomConsole
                 result={execResult}
                 running={running}
+                runningMessage={runningMessage}
+                previewToken={previewToken}
+                previewRunKey={previewRunKey}
+                onStop={handleStopCode}
+                onPreviewConsole={handlePreviewConsole}
                 onClear={() => setExecResult(null)}
                 onClose={() => setShowConsole(false)}
                 onAskAiDebug={(errText) => {

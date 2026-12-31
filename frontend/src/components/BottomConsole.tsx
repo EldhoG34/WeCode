@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
@@ -8,15 +8,26 @@ import {
   Eye,
   Play,
   Sparkles,
+  Square,
   Terminal,
   Trash2,
   X,
 } from 'lucide-react';
 import type { ExecutionResult } from '../shared/types';
 
+export interface PreviewConsoleEntry {
+  level: 'log' | 'info' | 'warn' | 'error' | 'clear';
+  text: string;
+}
+
 interface BottomConsoleProps {
   result: ExecutionResult | null;
   running: boolean;
+  runningMessage?: string;
+  previewToken?: string;
+  previewRunKey?: number;
+  onStop?: () => void;
+  onPreviewConsole?: (entry: PreviewConsoleEntry) => void;
   onClear: () => void;
   onClose: () => void;
   onAskAiDebug: (errorText: string) => void;
@@ -27,6 +38,11 @@ interface BottomConsoleProps {
 export function BottomConsole({
   result,
   running,
+  runningMessage,
+  previewToken,
+  previewRunKey,
+  onStop,
+  onPreviewConsole,
   onClear,
   onClose,
   onAskAiDebug,
@@ -34,19 +50,46 @@ export function BottomConsole({
   markdownSource,
 }: BottomConsoleProps) {
   const [tab, setTab] = useState<'output' | 'preview' | 'diagnostics'>('output');
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const onPreviewConsoleRef = useRef(onPreviewConsole);
+
+  useEffect(() => {
+    onPreviewConsoleRef.current = onPreviewConsole;
+  }, [onPreviewConsole]);
 
   useEffect(() => {
     if (result?.mode === 'preview') {
       setTab('preview');
-    } else if (result && !result.ok && result.diagnostics && result.diagnostics.length > 0) {
-      setTab('output');
     } else if (result) {
       setTab('output');
     }
-  }, [result]);
+    // Only switch tabs automatically when a new run result arrives (not when live iframe logs update stdout/stderr)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result?.mode, result?.language, previewRunKey]);
+
+  // Listen for sandboxed iframe console/error messages verified by source window & per-run nonce token
+  useEffect(() => {
+    if (!previewToken) return;
+    const handleMessage = (event: MessageEvent) => {
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      const data = event.data as { __wecodePreviewToken?: unknown; level?: unknown; text?: unknown } | null;
+      if (!data || data.__wecodePreviewToken !== previewToken) return;
+      const level = data.level;
+      if (level !== 'log' && level !== 'info' && level !== 'warn' && level !== 'error' && level !== 'clear') return;
+      onPreviewConsoleRef.current?.({
+        level,
+        text: typeof data.text === 'string' ? data.text : String(data.text ?? ''),
+      });
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [previewToken]);
 
   const diagCount = result?.diagnostics?.length ?? 0;
-  const hasPreview = result?.mode === 'preview' && (Boolean(result.previewHtml) || result.language === 'markdown');
+  const hasHtmlPreview =
+    result?.mode === 'preview' &&
+    (result.language === 'html' || result.language === 'css') &&
+    Boolean(result.previewHtml);
 
   return (
     <section className="flex h-full flex-col border-t border-slate-200 bg-white dark:border-[#1E2532] dark:bg-[#0F131A]">
@@ -96,6 +139,17 @@ export function BottomConsole({
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
+          {running && onStop && (
+            <button
+              type="button"
+              onClick={onStop}
+              className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-500/10 dark:text-red-400 whitespace-nowrap shrink-0"
+            >
+              <Square className="h-3 w-3 fill-current" />
+              Stop
+            </button>
+          )}
+
           {result && !running && (
             <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums font-mono">
               {result.ok ? (
@@ -111,7 +165,7 @@ export function BottomConsole({
             </span>
           )}
 
-          {result && !result.ok && (
+          {result && !result.ok && !running && (
             <button
               type="button"
               onClick={() => onAskAiDebug(result.stderr || result.summary || 'Fix the execution error.')}
@@ -144,13 +198,13 @@ export function BottomConsole({
       <div className="flex-1 overflow-auto p-3">
         {running ? (
           <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono">
-            <Play className="h-3.5 w-3.5 text-blue-500" />
-            <span>Running code in isolated environment...</span>
+            <Play className="h-3.5 w-3.5 text-blue-500 animate-pulse" />
+            <span>{runningMessage || 'Running code in isolated browser sandbox...'}</span>
           </div>
         ) : tab === 'output' ? (
           !result ? (
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Click <span className="font-medium text-slate-700 dark:text-slate-200">Run</span> to execute JavaScript or TypeScript in an isolated worker sandbox, render HTML/Markdown previews, validate JSON, or run syntax checks.
+              Click <span className="font-medium text-slate-700 dark:text-slate-200">Run</span> to execute JavaScript, TypeScript, or Python (Pyodide WebAssembly) in an isolated browser worker, preview HTML/CSS/Markdown in a sandboxed iframe, or validate JSON.
             </p>
           ) : (
             <div className="space-y-2.5 font-mono text-xs leading-relaxed">
@@ -178,14 +232,20 @@ export function BottomConsole({
                 </pre>
               )}
               {!result.stdout && !result.stderr && !result.returnValue && (
-                <p className="text-slate-500 dark:text-slate-400">Execution completed with no output.</p>
+                <p className="text-slate-500 dark:text-slate-400">
+                  {result.mode === 'preview'
+                    ? 'Preview is active. Console output and errors from the sandboxed frame will appear here.'
+                    : 'Execution completed with no output.'}
+                </p>
               )}
             </div>
           )
         ) : tab === 'preview' ? (
-          hasPreview && result?.language === 'html' && result.previewHtml ? (
+          hasHtmlPreview && result?.previewHtml ? (
             <iframe
-              title="HTML Sandbox Preview"
+              ref={iframeRef}
+              key={previewRunKey}
+              title={result.language === 'css' ? 'CSS Sandbox Preview' : 'HTML Sandbox Preview'}
               sandbox="allow-scripts"
               srcDoc={result.previewHtml}
               className="h-full min-h-[180px] w-full rounded-lg border border-slate-200 bg-white dark:border-[#273041]"
@@ -196,7 +256,7 @@ export function BottomConsole({
             </div>
           ) : (
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Open an <span className="font-mono">.html</span> or <span className="font-mono">.md</span> file and click Run to render a live preview here.
+              Open an <span className="font-mono">.html</span>, <span className="font-mono">.css</span>, or <span className="font-mono">.md</span> file and click Run to render a live sandboxed preview here.
             </p>
           )
         ) : !result?.diagnostics || result.diagnostics.length === 0 ? (
