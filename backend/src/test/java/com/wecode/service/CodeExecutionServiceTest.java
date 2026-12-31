@@ -39,4 +39,18 @@ class CodeExecutionServiceTest {
         assertEquals("preview", res.mode());
         assertEquals("<h1>Hi</h1>", res.previewHtml());
     }
+
+    @Test
+    void acceptsStdinAndArgsWhenExecutionDisabled() {
+        ExecutionResultDto res = service.execute(new ExecuteCodeRequest(
+                "import sys\nprint(input(), sys.argv[1])",
+                "python",
+                null,
+                "main.py",
+                "Alice\n",
+                java.util.List.of("--fast")
+        ));
+        assertFalse(res.ok());
+        assertTrue(res.stderr().contains("disabled"));
+    }
 }

@@ -18,4 +18,15 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
     List<Project> findAccessibleByUserId(@Param("userId") UUID userId);
 
     List<Project> findByOwnerIdOrderByUpdatedAtDesc(UUID ownerId);
+
+    @Query("""
+            SELECT COUNT(p) > 0 FROM Project p
+            WHERE p.owner.id = :ownerId
+              AND LOWER(TRIM(p.name)) = LOWER(TRIM(:name))
+              AND (:excludeId IS NULL OR p.id <> :excludeId)
+            """)
+    boolean existsByOwnerIdAndNameIgnoreCase(
+            @Param("ownerId") UUID ownerId,
+            @Param("name") String name,
+            @Param("excludeId") UUID excludeId);
 }

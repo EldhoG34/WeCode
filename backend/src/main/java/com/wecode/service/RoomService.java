@@ -101,16 +101,25 @@ public class RoomService {
             throw new ApiException(HttpStatus.FORBIDDEN, "Only the project owner can create rooms for this project.");
         }
         User owner = authService.requireUser(userId);
+        String roomName = req.name().trim();
+        if (roomName.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Room name cannot be empty.");
+        }
+        if (roomRepository.existsByProjectIdAndNameIgnoreCase(project.getId(), roomName, null)) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "A room named \"" + roomName + "\" already exists in this project. Choose a different name.");
+        }
 
         CollaborationRoom room = new CollaborationRoom();
         room.setProject(project);
         room.setOwner(owner);
         room.setRoomCode(generateUniqueRoomCode());
-        room.setName(req.name().trim());
+        room.setName(roomName);
         room.setDescription(req.description() == null ? "" : req.description().trim());
         room.setPublicLinkEnabled(req.isPublicLinkEnabled() == null || req.isPublicLinkEnabled());
         room.setDefaultLinkRole(req.defaultLinkRole() == MemberRole.VIEWER ? MemberRole.VIEWER : MemberRole.EDITOR);
-        roomRepository.save(room);
+        roomRepository.saveAndFlush(room);
 
         RoomMember ownerMember = new RoomMember();
         ownerMember.setRoom(room);
@@ -208,8 +217,18 @@ public class RoomService {
         if (!role.canManage()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Only owners or admins can update room settings.");
         }
-        if (req.name() != null && !req.name().isBlank()) {
-            room.setName(req.name().trim());
+        if (req.name() != null) {
+            String nextName = req.name().trim();
+            if (nextName.isEmpty()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Room name cannot be empty.");
+            }
+            if (roomRepository.existsByProjectIdAndNameIgnoreCase(
+                    room.getProject().getId(), nextName, room.getId())) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "A room named \"" + nextName + "\" already exists in this project. Choose a different name.");
+            }
+            room.setName(nextName);
         }
         if (req.description() != null) {
             room.setDescription(req.description().trim());
@@ -220,6 +239,7 @@ public class RoomService {
         if (req.defaultLinkRole() == MemberRole.EDITOR || req.defaultLinkRole() == MemberRole.VIEWER) {
             room.setDefaultLinkRole(req.defaultLinkRole());
         }
+        roomRepository.saveAndFlush(room);
         return toDetail(room, role);
     }
 

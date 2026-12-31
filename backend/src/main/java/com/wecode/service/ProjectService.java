@@ -83,15 +83,24 @@ public class ProjectService {
     @Transactional
     public Map<String, Object> createProjectWithOptionalRoom(UUID userId, CreateProjectRequest req) {
         User owner = authService.requireUser(userId);
+        String projectName = req.name().trim();
+        if (projectName.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Project name cannot be empty.");
+        }
+        if (projectRepository.existsByOwnerIdAndNameIgnoreCase(userId, projectName, null)) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "You already have a project named \"" + projectName + "\". Choose a different name.");
+        }
         Project project = new Project();
         project.setOwner(owner);
-        project.setName(req.name().trim());
+        project.setName(projectName);
         project.setDescription(req.description() == null ? "" : req.description().trim());
         project.setPrimaryLanguage(req.primaryLanguage() == null || req.primaryLanguage().isBlank()
                 ? "typescript"
                 : req.primaryLanguage().trim().toLowerCase(Locale.ROOT));
         project.setVisibility(req.visibility() == null ? ProjectVisibility.PRIVATE : req.visibility());
-        projectRepository.save(project);
+        projectRepository.saveAndFlush(project);
 
         ProjectMember ownerMember = new ProjectMember();
         ownerMember.setProject(project);
@@ -174,8 +183,17 @@ public class ProjectService {
         if (!project.getOwner().getId().equals(userId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Only the project owner can update project settings.");
         }
-        if (req.name() != null && !req.name().isBlank()) {
-            project.setName(req.name().trim());
+        if (req.name() != null) {
+            String nextName = req.name().trim();
+            if (nextName.isEmpty()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Project name cannot be empty.");
+            }
+            if (projectRepository.existsByOwnerIdAndNameIgnoreCase(userId, nextName, project.getId())) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "You already have a project named \"" + nextName + "\". Choose a different name.");
+            }
+            project.setName(nextName);
         }
         if (req.description() != null) {
             project.setDescription(req.description().trim());
@@ -186,6 +204,7 @@ public class ProjectService {
         if (req.visibility() != null) {
             project.setVisibility(req.visibility());
         }
+        projectRepository.saveAndFlush(project);
         eventBusService.publish(
                 "project.updates",
                 "project.updated",

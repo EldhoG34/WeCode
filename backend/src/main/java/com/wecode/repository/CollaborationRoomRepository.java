@@ -25,4 +25,15 @@ public interface CollaborationRoomRepository extends JpaRepository<Collaboration
             ORDER BY r.updatedAt DESC
             """)
     List<CollaborationRoom> findAccessibleByUserId(@Param("userId") UUID userId);
+
+    @Query("""
+            SELECT COUNT(r) > 0 FROM CollaborationRoom r
+            WHERE r.project.id = :projectId
+              AND LOWER(TRIM(r.name)) = LOWER(TRIM(:name))
+              AND (:excludeId IS NULL OR r.id <> :excludeId)
+            """)
+    boolean existsByProjectIdAndNameIgnoreCase(
+            @Param("projectId") UUID projectId,
+            @Param("name") String name,
+            @Param("excludeId") UUID excludeId);
 }

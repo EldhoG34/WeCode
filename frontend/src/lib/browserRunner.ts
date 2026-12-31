@@ -11,8 +11,12 @@ export interface BrowserRunRequest {
   code: string;
   language: SupportedLanguage;
   fileName: string;
+  stdin?: string;
+  args?: string[];
   workspaceFiles?: WorkspaceSourceFile[];
   onStatus?: (message: string) => void;
+  onOutput?: (stream: 'stdout' | 'stderr', text: string) => void;
+  onWaitingForInput?: (prompt: string) => void;
 }
 
 export interface BrowserRunOutput {
@@ -20,14 +24,85 @@ export interface BrowserRunOutput {
   previewToken?: string;
 }
 
+export interface InputSubmission {
+  line: string;
+  eof?: boolean;
+}
+
 const PYODIDE_VERSION = 'v0.26.4';
 const PYODIDE_CDN_BASE = `https://cdn.jsdelivr.net/pyodide/${PYODIDE_VERSION}/full/`;
 const JS_TIMEOUT_MS = 5000;
 const PY_EXEC_TIMEOUT_MS = 15000;
 const PY_LOAD_TIMEOUT_MS = 45000;
+const INPUT_WAIT_TIMEOUT_MS = 60000;
+const MAX_INTERACTIVE_PROMPTS = 50;
 const MAX_OUTPUT_CHARS = 64 * 1024;
+const STDIN_EXHAUSTED_PREFIX = '__WECODE_STDIN_WAIT__:';
 
 type DiagnosticsList = NonNullable<ExecutionResult['diagnostics']>;
+
+// Parse shell-like space-separated command-line arguments safely (no shell evaluation)
+export function parseCommandArgs(raw: string): string[] {
+  const args: string[] = [];
+  let current = '';
+  let quote: '"' | "'" | null = null;
+  let escaping = false;
+  let hasToken = false;
+
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (escaping) {
+      current += ch;
+      escaping = false;
+      hasToken = true;
+      continue;
+    }
+    if (ch === '\\' && quote !== "'") {
+      escaping = true;
+      hasToken = true;
+      continue;
+    }
+    if (quote) {
+      if (ch === quote) {
+        quote = null;
+      } else {
+        current += ch;
+      }
+      hasToken = true;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      hasToken = true;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      if (hasToken) {
+        args.push(current);
+        current = '';
+        hasToken = false;
+      }
+      continue;
+    }
+    current += ch;
+    hasToken = true;
+  }
+  if (hasToken) {
+    args.push(current);
+  }
+  return args;
+}
+
+function splitStdinLines(stdin?: string): string[] {
+  if (!stdin) return [];
+  const normalized = stdin.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const lines = normalized.split('\n');
+  // Avoid creating a phantom empty line for a trailing newline
+  if (lines.length > 0 && lines[lines.length - 1] === '') {
+    lines.pop();
+  }
+  return lines;
+}
 
 // Languages handled completely client-side in sandboxed iframe / Web Worker / Pyodide WASM
 export function canRunInBrowser(language: SupportedLanguage): boolean {
@@ -42,10 +117,12 @@ export function canRunInBrowser(language: SupportedLanguage): boolean {
   );
 }
 
-// Active cancellation hooks so Stop kills runaway Web Workers or Pyodide loops immediately
+// Active cancellation and interactive input hooks
 let activeCancelFn: (() => void) | null = null;
+let activeInputFn: ((submission: InputSubmission) => boolean) | null = null;
 
 export function abortActiveExecution(): void {
+  activeInputFn = null;
   if (activeCancelFn) {
     const cancel = activeCancelFn;
     activeCancelFn = null;
@@ -53,7 +130,17 @@ export function abortActiveExecution(): void {
   }
 }
 
-// Shared JS Web Worker source (no DOM, no localStorage, no cookies, safe serialization)
+export function sendExecutionInput(line: string): boolean {
+  if (!activeInputFn) return false;
+  return activeInputFn({ line, eof: false });
+}
+
+export function sendExecutionEof(): boolean {
+  if (!activeInputFn) return false;
+  return activeInputFn({ line: '', eof: true });
+}
+
+// Shared JS Web Worker source (no DOM, no localStorage, no cookies, safe serialization + stdin/argv)
 const JS_WORKER_SOURCE = `
 function formatArg(val, seen) {
   if (val === undefined) return 'undefined';
@@ -108,50 +195,133 @@ function extractLine(err) {
   return rawLine - 3;
 }
 
+let pendingInputResolver = null;
+
 self.onmessage = async (event) => {
-  const { code, maxChars } = event.data || {};
+  const data = event.data || {};
+  if (data.type === 'input_response') {
+    if (pendingInputResolver) {
+      const resolve = pendingInputResolver;
+      pendingInputResolver = null;
+      resolve({ line: data.line ?? '', eof: Boolean(data.eof) });
+    }
+    return;
+  }
+
+  const { code, maxChars, fileName, stdinLines = [], eofAfterQueue = false, args = [] } = data;
   let stdout = '';
   let stderr = '';
   let truncated = false;
+  const inputQueue = Array.isArray(stdinLines) ? [...stdinLines] : [];
+  let eofReached = Boolean(eofAfterQueue);
 
-  const append = (target, text) => {
-    const next = text + '\\n';
+  const appendRaw = (target, text) => {
+    const chunk = String(text ?? '');
+    if (!chunk) return;
     if (target === 'out') {
-      if (stdout.length + next.length > maxChars) {
+      if (stdout.length + chunk.length > maxChars) {
         if (!truncated) {
-          stdout += next.slice(0, Math.max(0, maxChars - stdout.length)) + '\\n[Output truncated at 64 KB]\\n';
+          stdout += chunk.slice(0, Math.max(0, maxChars - stdout.length)) + '\\n[Output truncated at 64 KB]\\n';
           truncated = true;
         }
       } else {
-        stdout += next;
+        stdout += chunk;
       }
+      self.postMessage({ type: 'output', stream: 'stdout', text: stdout });
     } else {
-      if (stderr.length + next.length > maxChars) {
+      if (stderr.length + chunk.length > maxChars) {
         if (!truncated) {
-          stderr += next.slice(0, Math.max(0, maxChars - stderr.length)) + '\\n[Error output truncated at 64 KB]\\n';
+          stderr += chunk.slice(0, Math.max(0, maxChars - stderr.length)) + '\\n[Error output truncated at 64 KB]\\n';
           truncated = true;
         }
       } else {
-        stderr += next;
+        stderr += chunk;
       }
+      self.postMessage({ type: 'output', stream: 'stderr', text: stderr });
     }
   };
 
+  const append = (target, text) => appendRaw(target, text + '\\n');
+
   const sandboxConsole = {
-    log: (...args) => append('out', args.map((a) => formatArg(a)).join(' ')),
-    info: (...args) => append('out', args.map((a) => formatArg(a)).join(' ')),
-    debug: (...args) => append('out', args.map((a) => formatArg(a)).join(' ')),
-    warn: (...args) => append('err', '[warn] ' + args.map((a) => formatArg(a)).join(' ')),
-    error: (...args) => append('err', args.map((a) => formatArg(a)).join(' ')),
-    table: (data) => append('out', formatArg(data)),
-    clear: () => { stdout = ''; },
-    assert: (cond, ...args) => {
-      if (!cond) append('err', 'Assertion failed: ' + args.map((a) => formatArg(a)).join(' '));
+    log: (...items) => append('out', items.map((a) => formatArg(a)).join(' ')),
+    info: (...items) => append('out', items.map((a) => formatArg(a)).join(' ')),
+    debug: (...items) => append('out', items.map((a) => formatArg(a)).join(' ')),
+    warn: (...items) => append('err', '[warn] ' + items.map((a) => formatArg(a)).join(' ')),
+    error: (...items) => append('err', items.map((a) => formatArg(a)).join(' ')),
+    table: (tableData) => append('out', formatArg(tableData)),
+    clear: () => {
+      stdout = '';
+      self.postMessage({ type: 'output', stream: 'stdout', text: '' });
+    },
+    assert: (cond, ...items) => {
+      if (!cond) append('err', 'Assertion failed: ' + items.map((a) => formatArg(a)).join(' '));
     },
   };
 
-  // Override global console safely inside worker
+  const readLineSync = (message) => {
+    const promptText = message === undefined || message === null ? '' : String(message);
+    if (inputQueue.length > 0) {
+      const val = String(inputQueue.shift());
+      if (promptText) {
+        append('out', promptText + val);
+      }
+      return val;
+    }
+    if (eofReached) {
+      if (promptText) appendRaw('out', promptText);
+      return null;
+    }
+    if (promptText) appendRaw('out', promptText);
+    const err = new Error(${JSON.stringify(STDIN_EXHAUSTED_PREFIX)} + promptText);
+    err.name = 'WeCodeStdinWait';
+    throw err;
+  };
+
+  const readLineAsync = async (message) => {
+    const promptText = message === undefined || message === null ? '' : String(message);
+    if (inputQueue.length > 0) {
+      const val = String(inputQueue.shift());
+      if (promptText) append('out', promptText + val);
+      return val;
+    }
+    if (eofReached) {
+      if (promptText) appendRaw('out', promptText);
+      return null;
+    }
+    if (promptText) appendRaw('out', promptText);
+    self.postMessage({ type: 'input_request', prompt: promptText });
+    const resp = await new Promise((resolve) => {
+      pendingInputResolver = resolve;
+    });
+    if (resp.eof) {
+      eofReached = true;
+      return null;
+    }
+    append('out', resp.line);
+    return resp.line;
+  };
+
+  const safeArgs = Array.isArray(args) ? args.map((a) => String(a)) : [];
+  const fullArgv = ['node', String(fileName || 'index.js'), ...safeArgs];
   self.console = sandboxConsole;
+  self.argv = safeArgs;
+  self.stdin = inputQueue.join('\\n');
+  self.stdinLines = [...inputQueue];
+  self.readLine = readLineSync;
+  self.readLineAsync = readLineAsync;
+  self.prompt = readLineSync;
+  self.process = {
+    argv: fullArgv,
+    env: {},
+    stdout: { write: (chunk) => { appendRaw('out', chunk); return true; } },
+    stderr: { write: (chunk) => { appendRaw('err', chunk); return true; } },
+    exit: () => {
+      const e = new Error('Process exited');
+      e.name = 'WeCodeExit';
+      throw e;
+    },
+  };
 
   try {
     const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
@@ -165,6 +335,28 @@ self.onmessage = async (event) => {
       returnValue: ret === undefined ? undefined : formatArg(ret),
     });
   } catch (err) {
+    if (err && err.name === 'WeCodeExit') {
+      self.postMessage({
+        done: true,
+        ok: true,
+        stdout: stdout.trimEnd(),
+        stderr: stderr.trimEnd(),
+      });
+      return;
+    }
+    if (err && err.name === 'WeCodeStdinWait') {
+      const rawMsg = String(err.message || '');
+      const prefix = ${JSON.stringify(STDIN_EXHAUSTED_PREFIX)};
+      const promptText = rawMsg.startsWith(prefix) ? rawMsg.slice(prefix.length) : '';
+      self.postMessage({
+        done: true,
+        waitingForInput: true,
+        prompt: promptText,
+        stdout: stdout.trimEnd(),
+        stderr: stderr.trimEnd(),
+      });
+      return;
+    }
     const msg = err instanceof Error ? (err.name + ': ' + err.message) : String(err);
     const line = err instanceof Error ? extractLine(err) : undefined;
     append('err', msg);
@@ -201,6 +393,7 @@ function append(target, text) {
     } else {
       currentStdout += chunk;
     }
+    self.postMessage({ type: 'output', stream: 'stdout', text: currentStdout });
   } else {
     if (currentStderr.length + chunk.length > maxChars) {
       if (!truncated) {
@@ -210,6 +403,7 @@ function append(target, text) {
     } else {
       currentStderr += chunk;
     }
+    self.postMessage({ type: 'output', stream: 'stderr', text: currentStderr });
   }
 }
 
@@ -222,12 +416,87 @@ async function ensurePyodide(cdnBase) {
       const instance = await self.loadPyodide({ indexURL: cdnBase });
       instance.setStdout({ batched: (line) => append('out', line + '\\n') });
       instance.setStderr({ batched: (line) => append('err', line + '\\n') });
-      // Gracefully fail input() calls instead of blocking forever
       instance.runPython(\`
-import builtins
-def _wecode_disabled_input(prompt=""):
-    raise RuntimeError("Interactive input() is not supported in the browser console. Pass test values directly in code.")
-builtins.input = _wecode_disabled_input
+import builtins, sys
+
+class _WeCodeStdinWait(Exception):
+    def __init__(self, prompt=""):
+        super().__init__(prompt)
+        self.prompt = prompt
+
+class _WeCodeStdin:
+    def __init__(self):
+        self._lines = []
+        self._eof = False
+
+    def configure(self, lines, eof=False):
+        self._lines = [str(x) for x in lines]
+        self._eof = bool(eof)
+
+    def _next_line(self, prompt="", echo=False):
+        if len(self._lines) > 0:
+            val = self._lines.pop(0)
+            if echo:
+                sys.stdout.write(str(prompt) + val + "\\\\n")
+                sys.stdout.flush()
+            return val
+        if self._eof:
+            if prompt and echo:
+                sys.stdout.write(str(prompt))
+                sys.stdout.flush()
+            return None
+        if prompt:
+            sys.stdout.write(str(prompt))
+            sys.stdout.flush()
+        raise _WeCodeStdinWait(str(prompt))
+
+    def readline(self, size=-1):
+        val = self._next_line("", echo=False)
+        if val is None:
+            return ""
+        line = val + "\\\\n"
+        if size is not None and size >= 0:
+            return line[:size]
+        return line
+
+    def read(self, size=-1):
+        if not self._eof and len(self._lines) == 0:
+            raise _WeCodeStdinWait("")
+        text = "\\\\n".join(self._lines) + ("\\\\n" if self._lines else "")
+        self._lines = []
+        if size is not None and size >= 0:
+            return text[:size]
+        return text
+
+    def readlines(self, hint=-1):
+        if not self._eof and len(self._lines) == 0:
+            raise _WeCodeStdinWait("")
+        out = [line + "\\\\n" for line in self._lines]
+        self._lines = []
+        return out
+
+    def isatty(self):
+        return False
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        line = self.readline()
+        if line == "":
+            raise StopIteration
+        return line
+
+_wecode_stdin = _WeCodeStdin()
+sys.stdin = _wecode_stdin
+
+def _wecode_input(prompt=""):
+    val = _wecode_stdin._next_line(prompt, echo=True)
+    if val is None:
+        raise EOFError("EOF when reading a line")
+    return val
+
+builtins.input = _wecode_input
 \`);
       pyodide = instance;
       return instance;
@@ -247,7 +516,7 @@ function extractPythonLine(errText) {
 }
 
 self.onmessage = async (event) => {
-  const { id, code, cdnBase, limit } = event.data || {};
+  const { id, code, cdnBase, limit, fileName, stdinLines = [], eofAfterQueue = false, args = [] } = event.data || {};
   maxChars = limit || ${MAX_OUTPUT_CHARS};
   currentStdout = '';
   currentStderr = '';
@@ -261,6 +530,19 @@ self.onmessage = async (event) => {
     } catch {
       // Proceed even if optional package import fails so Python prints the real ImportError
     }
+
+    py.globals.set('__wecode_exec_cfg', JSON.stringify({
+      argv: [String(fileName || 'main.py'), ...(Array.isArray(args) ? args.map(String) : [])],
+      stdinLines: Array.isArray(stdinLines) ? stdinLines.map(String) : [],
+      eof: Boolean(eofAfterQueue),
+    }));
+    py.runPython(\`
+import json, sys
+_cfg = json.loads(__wecode_exec_cfg)
+sys.argv = _cfg["argv"]
+_wecode_stdin.configure(_cfg["stdinLines"], _cfg["eof"])
+\`);
+
     const result = await py.runPythonAsync(code);
     let returnValue = undefined;
     if (result !== undefined && result !== null) {
@@ -281,6 +563,18 @@ self.onmessage = async (event) => {
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    if (message.includes('_WeCodeStdinWait')) {
+      const promptMatch = message.match(/_WeCodeStdinWait:\\s*(.*)/);
+      const promptText = promptMatch ? promptMatch[1].trim() : '';
+      self.postMessage({
+        type: 'waiting_input',
+        id,
+        prompt: promptText,
+        stdout: currentStdout.trimEnd(),
+        stderr: currentStderr.trimEnd(),
+      });
+      return;
+    }
     append('err', (currentStderr && !currentStderr.endsWith('\\n') ? '\\n' : '') + message);
     self.postMessage({
       type: 'done',
@@ -353,9 +647,19 @@ async function transpileTypeScript(code: string): Promise<{ js: string; diagnost
   }
 }
 
+interface WorkerRunOptions {
+  fileName: string;
+  stdinLines: string[];
+  args: string[];
+  onStatus?: (message: string) => void;
+  onOutput?: (stream: 'stdout' | 'stderr', text: string) => void;
+  onWaitingForInput?: (prompt: string) => void;
+}
+
 async function runJsWorker(
   code: string,
   language: 'javascript' | 'typescript',
+  options: WorkerRunOptions,
   diagnostics: DiagnosticsList = [],
 ): Promise<BrowserRunOutput> {
   const start = performance.now();
@@ -376,250 +680,513 @@ async function runJsWorker(
     };
   }
 
-  const blob = new Blob([JS_WORKER_SOURCE], { type: 'application/javascript' });
-  const workerUrl = URL.createObjectURL(blob);
-  const worker = new Worker(workerUrl);
+  let stdinQueue = [...options.stdinLines];
+  let eofAfterQueue = false;
+  let promptCount = 0;
+  let stopped = false;
 
-  return new Promise<BrowserRunOutput>((resolve) => {
-    let settled = false;
+  const runAttempt = (): Promise<BrowserRunOutput> => {
+    const blob = new Blob([JS_WORKER_SOURCE], { type: 'application/javascript' });
+    const workerUrl = URL.createObjectURL(blob);
+    const worker = new Worker(workerUrl);
 
-    const finish = (result: ExecutionResult) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      if (activeCancelFn === cancel) activeCancelFn = null;
-      worker.terminate();
-      URL.revokeObjectURL(workerUrl);
-      resolve({ result });
-    };
+    return new Promise<BrowserRunOutput>((resolve) => {
+      let settled = false;
+      let execTimer: ReturnType<typeof setTimeout> | null = null;
+      let waitTimer: ReturnType<typeof setTimeout> | null = null;
+      let waitingForAsyncInput = false;
 
-    const cancel = () => {
-      finish({
-        ok: false,
-        mode: 'sandbox',
-        language,
-        stdout: '',
-        stderr: 'Execution stopped by user.',
-        durationMs: Math.max(0, Math.round(performance.now() - start)),
-        exitCode: 130,
-        diagnostics: [],
-        summary: 'Stopped',
-      });
-    };
-
-    activeCancelFn = cancel;
-
-    const timer = setTimeout(() => {
-      finish({
-        ok: false,
-        mode: 'sandbox',
-        language,
-        stdout: '',
-        stderr: `Execution timed out after ${JS_TIMEOUT_MS / 1000} seconds (possible infinite loop).`,
-        durationMs: Math.max(0, Math.round(performance.now() - start)),
-        exitCode: 124,
-        diagnostics: [],
-        summary: 'Timed out',
-      });
-    }, JS_TIMEOUT_MS);
-
-    worker.onmessage = (event) => {
-      const data = event.data as {
-        done?: boolean;
-        ok?: boolean;
-        stdout?: string;
-        stderr?: string;
-        returnValue?: string;
-        errorMessage?: string;
-        line?: number;
+      const clearTimers = () => {
+        if (execTimer) {
+          clearTimeout(execTimer);
+          execTimer = null;
+        }
+        if (waitTimer) {
+          clearTimeout(waitTimer);
+          waitTimer = null;
+        }
       };
-      if (!data?.done) return;
-      const errDiag: DiagnosticsList =
-        !data.ok && data.errorMessage
-          ? [{ line: data.line, severity: 'error', message: data.errorMessage }]
-          : [];
-      finish({
-        ok: Boolean(data.ok),
-        mode: 'sandbox',
-        language,
-        stdout: data.stdout ?? '',
-        stderr: data.stderr ?? '',
-        returnValue: data.returnValue,
-        durationMs: Math.max(0, Math.round(performance.now() - start)),
-        exitCode: data.ok ? 0 : 1,
-        diagnostics: errDiag,
-        summary: data.ok
-          ? `Executed ${language === 'typescript' ? 'TypeScript' : 'JavaScript'} in isolated Web Worker`
-          : 'Runtime error',
-      });
-    };
 
-    worker.onerror = (err) => {
-      finish({
-        ok: false,
-        mode: 'sandbox',
-        language,
-        stdout: '',
-        stderr: err.message || 'Worker execution failed.',
-        durationMs: Math.max(0, Math.round(performance.now() - start)),
-        exitCode: 1,
-        diagnostics: [{ severity: 'error', message: err.message || 'Worker execution failed.' }],
-        summary: 'Worker error',
-      });
-    };
+      const startExecTimer = () => {
+        if (waitTimer) {
+          clearTimeout(waitTimer);
+          waitTimer = null;
+        }
+        if (execTimer) clearTimeout(execTimer);
+        execTimer = setTimeout(() => {
+          finish({
+            ok: false,
+            mode: 'sandbox',
+            language,
+            stdout: '',
+            stderr: `Execution timed out after ${JS_TIMEOUT_MS / 1000} seconds (possible infinite loop).`,
+            durationMs: Math.max(0, Math.round(performance.now() - start)),
+            exitCode: 124,
+            diagnostics: [],
+            summary: 'Timed out',
+          });
+        }, JS_TIMEOUT_MS);
+      };
 
-    worker.postMessage({ code, maxChars: MAX_OUTPUT_CHARS });
-  });
-}
+      const startWaitTimer = (promptText: string, onExpire: () => void) => {
+        if (execTimer) {
+          clearTimeout(execTimer);
+          execTimer = null;
+        }
+        if (waitTimer) clearTimeout(waitTimer);
+        waitTimer = setTimeout(onExpire, INPUT_WAIT_TIMEOUT_MS);
+        options.onWaitingForInput?.(promptText);
+      };
 
-async function runPythonInPyodide(
-  code: string,
-  onStatus?: (message: string) => void,
-): Promise<BrowserRunOutput> {
-  const start = performance.now();
-  const runId = ++pyRunCounter;
+      const finish = (result: ExecutionResult) => {
+        if (settled) return;
+        settled = true;
+        clearTimers();
+        if (activeCancelFn === cancel) activeCancelFn = null;
+        if (activeInputFn === submitInput) activeInputFn = null;
+        worker.terminate();
+        URL.revokeObjectURL(workerUrl);
+        resolve({ result });
+      };
 
-  if (!pyWorker) {
-    const blob = new Blob([PYODIDE_WORKER_SOURCE], { type: 'application/javascript' });
-    pyWorkerUrl = URL.createObjectURL(blob);
-    pyWorker = new Worker(pyWorkerUrl);
-    onStatus?.('Loading Python runtime (Pyodide WebAssembly)...');
-  } else {
-    onStatus?.('Running Python in WebAssembly...');
-  }
-
-  const worker = pyWorker;
-
-  return new Promise<BrowserRunOutput>((resolve) => {
-    let settled = false;
-    let execTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const loadTimer = setTimeout(() => {
-      terminatePyWorker();
-      finish({
-        ok: false,
-        mode: 'sandbox',
-        language: 'python',
-        stdout: '',
-        stderr: 'Timed out loading Pyodide WebAssembly runtime. Check your network connection and retry.',
-        durationMs: Math.max(0, Math.round(performance.now() - start)),
-        exitCode: 124,
-        diagnostics: [],
-        summary: 'Pyodide load timed out',
-      });
-    }, PY_LOAD_TIMEOUT_MS);
-
-    const startExecTimer = () => {
-      clearTimeout(loadTimer);
-      if (execTimer) return;
-      execTimer = setTimeout(() => {
-        terminatePyWorker();
+      const cancel = () => {
+        stopped = true;
         finish({
           ok: false,
           mode: 'sandbox',
-          language: 'python',
+          language,
           stdout: '',
-          stderr: `Execution timed out after ${PY_EXEC_TIMEOUT_MS / 1000} seconds (possible infinite loop).`,
+          stderr: 'Execution stopped by user.',
           durationMs: Math.max(0, Math.round(performance.now() - start)),
-          exitCode: 124,
+          exitCode: 130,
           diagnostics: [],
-          summary: 'Timed out',
+          summary: 'Stopped',
         });
-      }, PY_EXEC_TIMEOUT_MS);
-    };
-
-    const cleanup = () => {
-      clearTimeout(loadTimer);
-      if (execTimer) clearTimeout(execTimer);
-      worker.removeEventListener('message', handleMessage);
-      worker.removeEventListener('error', handleError);
-      if (activeCancelFn === cancel) activeCancelFn = null;
-    };
-
-    const finish = (result: ExecutionResult) => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      resolve({ result });
-    };
-
-    const cancel = () => {
-      terminatePyWorker();
-      finish({
-        ok: false,
-        mode: 'sandbox',
-        language: 'python',
-        stdout: '',
-        stderr: 'Execution stopped by user.',
-        durationMs: Math.max(0, Math.round(performance.now() - start)),
-        exitCode: 130,
-        diagnostics: [],
-        summary: 'Stopped',
-      });
-    };
-
-    const handleMessage = (event: MessageEvent) => {
-      const data = event.data as {
-        type?: 'status' | 'done';
-        id?: number;
-        message?: string;
-        ok?: boolean;
-        stdout?: string;
-        stderr?: string;
-        returnValue?: string;
-        errorMessage?: string;
-        line?: number;
       };
-      if (data?.type === 'status') {
-        if (data.message) onStatus?.(data.message);
-        if (data.id === runId) startExecTimer();
-        return;
-      }
-      if (data?.type === 'done' && data.id === runId) {
-        const diagnostics: DiagnosticsList =
+
+      let replayInputResolver: ((sub: InputSubmission) => void) | null = null;
+
+      const submitInput = (sub: InputSubmission): boolean => {
+        if (settled) return false;
+        if (waitingForAsyncInput) {
+          waitingForAsyncInput = false;
+          options.onStatus?.(`Running ${language === 'typescript' ? 'TypeScript' : 'JavaScript'} in isolated Web Worker...`);
+          startExecTimer();
+          worker.postMessage({ type: 'input_response', line: sub.line, eof: Boolean(sub.eof) });
+          return true;
+        }
+        if (replayInputResolver) {
+          const r = replayInputResolver;
+          replayInputResolver = null;
+          r(sub);
+          return true;
+        }
+        return false;
+      };
+
+      activeCancelFn = cancel;
+      activeInputFn = submitInput;
+      startExecTimer();
+
+      worker.onmessage = (event) => {
+        const data = event.data as {
+          type?: 'output' | 'input_request';
+          stream?: 'stdout' | 'stderr';
+          text?: string;
+          prompt?: string;
+          done?: boolean;
+          ok?: boolean;
+          waitingForInput?: boolean;
+          stdout?: string;
+          stderr?: string;
+          returnValue?: string;
+          errorMessage?: string;
+          line?: number;
+        };
+
+        if (data?.type === 'output' && data.stream) {
+          options.onOutput?.(data.stream, data.text ?? '');
+          return;
+        }
+
+        if (data?.type === 'input_request') {
+          promptCount++;
+          if (promptCount > MAX_INTERACTIVE_PROMPTS) {
+            finish({
+              ok: false,
+              mode: 'sandbox',
+              language,
+              stdout: '',
+              stderr: `Stopped after exceeding ${MAX_INTERACTIVE_PROMPTS} interactive input prompts.`,
+              durationMs: Math.max(0, Math.round(performance.now() - start)),
+              exitCode: 1,
+              diagnostics: [],
+              summary: 'Too many input prompts',
+            });
+            return;
+          }
+          waitingForAsyncInput = true;
+          options.onStatus?.('Waiting for input...');
+          startWaitTimer(data.prompt ?? '', () => {
+            finish({
+              ok: false,
+              mode: 'sandbox',
+              language,
+              stdout: '',
+              stderr: `Timed out waiting for input after ${INPUT_WAIT_TIMEOUT_MS / 1000} seconds.`,
+              durationMs: Math.max(0, Math.round(performance.now() - start)),
+              exitCode: 124,
+              diagnostics: [],
+              summary: 'Input timed out',
+            });
+          });
+          return;
+        }
+
+        if (!data?.done) return;
+
+        if (data.waitingForInput) {
+          promptCount++;
+          if (promptCount > MAX_INTERACTIVE_PROMPTS) {
+            finish({
+              ok: false,
+              mode: 'sandbox',
+              language,
+              stdout: data.stdout ?? '',
+              stderr: `Stopped after exceeding ${MAX_INTERACTIVE_PROMPTS} interactive input prompts.`,
+              durationMs: Math.max(0, Math.round(performance.now() - start)),
+              exitCode: 1,
+              diagnostics: [],
+              summary: 'Too many input prompts',
+            });
+            return;
+          }
+
+          clearTimers();
+          if (data.stdout !== undefined) options.onOutput?.('stdout', data.stdout);
+          if (data.stderr !== undefined) options.onOutput?.('stderr', data.stderr);
+          options.onStatus?.('Waiting for input...');
+
+          startWaitTimer(data.prompt ?? '', () => {
+            finish({
+              ok: false,
+              mode: 'sandbox',
+              language,
+              stdout: data.stdout ?? '',
+              stderr: `Timed out waiting for input after ${INPUT_WAIT_TIMEOUT_MS / 1000} seconds.`,
+              durationMs: Math.max(0, Math.round(performance.now() - start)),
+              exitCode: 124,
+              diagnostics: [],
+              summary: 'Input timed out',
+            });
+          });
+
+          replayInputResolver = (sub) => {
+            if (settled || stopped) return;
+            if (sub.eof) {
+              eofAfterQueue = true;
+            } else {
+              stdinQueue.push(sub.line);
+            }
+            if (activeCancelFn === cancel) activeCancelFn = null;
+            if (activeInputFn === submitInput) activeInputFn = null;
+            clearTimers();
+            settled = true;
+            worker.terminate();
+            URL.revokeObjectURL(workerUrl);
+            options.onStatus?.(`Running ${language === 'typescript' ? 'TypeScript' : 'JavaScript'} in isolated Web Worker...`);
+            void runAttempt().then(resolve);
+          };
+          return;
+        }
+
+        const errDiag: DiagnosticsList =
           !data.ok && data.errorMessage
             ? [{ line: data.line, severity: 'error', message: data.errorMessage }]
             : [];
         finish({
           ok: Boolean(data.ok),
           mode: 'sandbox',
-          language: 'python',
+          language,
           stdout: data.stdout ?? '',
           stderr: data.stderr ?? '',
           returnValue: data.returnValue,
           durationMs: Math.max(0, Math.round(performance.now() - start)),
           exitCode: data.ok ? 0 : 1,
-          diagnostics,
-          summary: data.ok ? 'Executed Python via Pyodide (WebAssembly)' : 'Python error',
+          diagnostics: errDiag,
+          summary: data.ok
+            ? `Executed ${language === 'typescript' ? 'TypeScript' : 'JavaScript'} in isolated Web Worker`
+            : 'Runtime error',
         });
-      }
-    };
+      };
 
-    const handleError = (err: ErrorEvent) => {
-      terminatePyWorker();
-      finish({
-        ok: false,
-        mode: 'sandbox',
-        language: 'python',
-        stdout: '',
-        stderr: err.message || 'Pyodide worker failed.',
-        durationMs: Math.max(0, Math.round(performance.now() - start)),
-        exitCode: 1,
-        diagnostics: [{ severity: 'error', message: err.message || 'Pyodide worker failed.' }],
-        summary: 'Runtime error',
+      worker.onerror = (err) => {
+        finish({
+          ok: false,
+          mode: 'sandbox',
+          language,
+          stdout: '',
+          stderr: err.message || 'Worker execution failed.',
+          durationMs: Math.max(0, Math.round(performance.now() - start)),
+          exitCode: 1,
+          diagnostics: [{ severity: 'error', message: err.message || 'Worker execution failed.' }],
+          summary: 'Worker error',
+        });
+      };
+
+      worker.postMessage({
+        code,
+        maxChars: MAX_OUTPUT_CHARS,
+        fileName: options.fileName,
+        stdinLines: stdinQueue,
+        eofAfterQueue,
+        args: options.args,
       });
-    };
-
-    activeCancelFn = cancel;
-    worker.addEventListener('message', handleMessage);
-    worker.addEventListener('error', handleError);
-    worker.postMessage({
-      id: runId,
-      code,
-      cdnBase: PYODIDE_CDN_BASE,
-      limit: MAX_OUTPUT_CHARS,
     });
-  });
+  };
+
+  return runAttempt();
+}
+
+async function runPythonInPyodide(
+  code: string,
+  options: WorkerRunOptions,
+): Promise<BrowserRunOutput> {
+  const start = performance.now();
+  const stdinQueue = [...options.stdinLines];
+  let eofAfterQueue = false;
+  let promptCount = 0;
+  let stopped = false;
+
+  const runAttempt = (): Promise<BrowserRunOutput> => {
+    const runId = ++pyRunCounter;
+
+    if (!pyWorker) {
+      const blob = new Blob([PYODIDE_WORKER_SOURCE], { type: 'application/javascript' });
+      pyWorkerUrl = URL.createObjectURL(blob);
+      pyWorker = new Worker(pyWorkerUrl);
+      options.onStatus?.('Loading Python runtime (Pyodide WebAssembly)...');
+    } else {
+      options.onStatus?.('Running Python in WebAssembly...');
+    }
+
+    const worker = pyWorker;
+
+    return new Promise<BrowserRunOutput>((resolve) => {
+      let settled = false;
+      let execTimer: ReturnType<typeof setTimeout> | null = null;
+      let waitTimer: ReturnType<typeof setTimeout> | null = null;
+      let waitingResolver: ((sub: InputSubmission) => void) | null = null;
+
+      const loadTimer = setTimeout(() => {
+        terminatePyWorker();
+        finish({
+          ok: false,
+          mode: 'sandbox',
+          language: 'python',
+          stdout: '',
+          stderr: 'Timed out loading Pyodide WebAssembly runtime. Check your network connection and retry.',
+          durationMs: Math.max(0, Math.round(performance.now() - start)),
+          exitCode: 124,
+          diagnostics: [],
+          summary: 'Pyodide load timed out',
+        });
+      }, PY_LOAD_TIMEOUT_MS);
+
+      const startExecTimer = () => {
+        clearTimeout(loadTimer);
+        if (execTimer) return;
+        execTimer = setTimeout(() => {
+          terminatePyWorker();
+          finish({
+            ok: false,
+            mode: 'sandbox',
+            language: 'python',
+            stdout: '',
+            stderr: `Execution timed out after ${PY_EXEC_TIMEOUT_MS / 1000} seconds (possible infinite loop).`,
+            durationMs: Math.max(0, Math.round(performance.now() - start)),
+            exitCode: 124,
+            diagnostics: [],
+            summary: 'Timed out',
+          });
+        }, PY_EXEC_TIMEOUT_MS);
+      };
+
+      const startWaitTimer = (promptText: string, partialStdout: string, partialStderr: string) => {
+        clearTimeout(loadTimer);
+        if (execTimer) {
+          clearTimeout(execTimer);
+          execTimer = null;
+        }
+        if (waitTimer) clearTimeout(waitTimer);
+        waitTimer = setTimeout(() => {
+          finish({
+            ok: false,
+            mode: 'sandbox',
+            language: 'python',
+            stdout: partialStdout,
+            stderr: `${partialStderr ? partialStderr + '\n' : ''}Timed out waiting for input after ${INPUT_WAIT_TIMEOUT_MS / 1000} seconds.`,
+            durationMs: Math.max(0, Math.round(performance.now() - start)),
+            exitCode: 124,
+            diagnostics: [],
+            summary: 'Input timed out',
+          });
+        }, INPUT_WAIT_TIMEOUT_MS);
+        options.onWaitingForInput?.(promptText);
+      };
+
+      const cleanup = () => {
+        clearTimeout(loadTimer);
+        if (execTimer) clearTimeout(execTimer);
+        if (waitTimer) clearTimeout(waitTimer);
+        worker.removeEventListener('message', handleMessage);
+        worker.removeEventListener('error', handleError);
+        if (activeCancelFn === cancel) activeCancelFn = null;
+        if (activeInputFn === submitInput) activeInputFn = null;
+      };
+
+      const finish = (result: ExecutionResult) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve({ result });
+      };
+
+      const cancel = () => {
+        stopped = true;
+        terminatePyWorker();
+        finish({
+          ok: false,
+          mode: 'sandbox',
+          language: 'python',
+          stdout: '',
+          stderr: 'Execution stopped by user.',
+          durationMs: Math.max(0, Math.round(performance.now() - start)),
+          exitCode: 130,
+          diagnostics: [],
+          summary: 'Stopped',
+        });
+      };
+
+      const submitInput = (sub: InputSubmission): boolean => {
+        if (!waitingResolver || settled) return false;
+        const r = waitingResolver;
+        waitingResolver = null;
+        r(sub);
+        return true;
+      };
+
+      const handleMessage = (event: MessageEvent) => {
+        const data = event.data as {
+          type?: 'status' | 'output' | 'waiting_input' | 'done';
+          id?: number;
+          stream?: 'stdout' | 'stderr';
+          text?: string;
+          prompt?: string;
+          message?: string;
+          ok?: boolean;
+          stdout?: string;
+          stderr?: string;
+          returnValue?: string;
+          errorMessage?: string;
+          line?: number;
+        };
+        if (data?.type === 'status') {
+          if (data.message) options.onStatus?.(data.message);
+          if (data.id === runId) startExecTimer();
+          return;
+        }
+        if (data?.type === 'output' && data.stream) {
+          options.onOutput?.(data.stream, data.text ?? '');
+          return;
+        }
+        if (data?.type === 'waiting_input' && data.id === runId) {
+          promptCount++;
+          if (promptCount > MAX_INTERACTIVE_PROMPTS) {
+            finish({
+              ok: false,
+              mode: 'sandbox',
+              language: 'python',
+              stdout: data.stdout ?? '',
+              stderr: `Stopped after exceeding ${MAX_INTERACTIVE_PROMPTS} interactive input prompts.`,
+              durationMs: Math.max(0, Math.round(performance.now() - start)),
+              exitCode: 1,
+              diagnostics: [],
+              summary: 'Too many input prompts',
+            });
+            return;
+          }
+          if (data.stdout !== undefined) options.onOutput?.('stdout', data.stdout);
+          if (data.stderr !== undefined) options.onOutput?.('stderr', data.stderr);
+          options.onStatus?.('Waiting for input...');
+          startWaitTimer(data.prompt ?? '', data.stdout ?? '', data.stderr ?? '');
+
+          waitingResolver = (sub) => {
+            if (settled || stopped) return;
+            if (sub.eof) {
+              eofAfterQueue = true;
+            } else {
+              stdinQueue.push(sub.line);
+            }
+            settled = true;
+            cleanup();
+            void runAttempt().then(resolve);
+          };
+          return;
+        }
+        if (data?.type === 'done' && data.id === runId) {
+          const diagnostics: DiagnosticsList =
+            !data.ok && data.errorMessage
+              ? [{ line: data.line, severity: 'error', message: data.errorMessage }]
+              : [];
+          finish({
+            ok: Boolean(data.ok),
+            mode: 'sandbox',
+            language: 'python',
+            stdout: data.stdout ?? '',
+            stderr: data.stderr ?? '',
+            returnValue: data.returnValue,
+            durationMs: Math.max(0, Math.round(performance.now() - start)),
+            exitCode: data.ok ? 0 : 1,
+            diagnostics,
+            summary: data.ok ? 'Executed Python via Pyodide (WebAssembly)' : 'Python error',
+          });
+        }
+      };
+
+      const handleError = (err: ErrorEvent) => {
+        terminatePyWorker();
+        finish({
+          ok: false,
+          mode: 'sandbox',
+          language: 'python',
+          stdout: '',
+          stderr: err.message || 'Pyodide worker failed.',
+          durationMs: Math.max(0, Math.round(performance.now() - start)),
+          exitCode: 1,
+          diagnostics: [{ severity: 'error', message: err.message || 'Pyodide worker failed.' }],
+          summary: 'Runtime error',
+        });
+      };
+
+      activeCancelFn = cancel;
+      activeInputFn = submitInput;
+      worker.addEventListener('message', handleMessage);
+      worker.addEventListener('error', handleError);
+      worker.postMessage({
+        id: runId,
+        code,
+        cdnBase: PYODIDE_CDN_BASE,
+        limit: MAX_OUTPUT_CHARS,
+        fileName: options.fileName,
+        stdinLines: stdinQueue,
+        eofAfterQueue,
+        args: options.args,
+      });
+    });
+  };
+
+  return runAttempt();
 }
 
 function buildPreviewBridgeScript(token: string): string {
@@ -792,7 +1359,17 @@ function validateJsonInBrowser(code: string): BrowserRunOutput {
 }
 
 export async function runInBrowser(req: BrowserRunRequest): Promise<BrowserRunOutput | null> {
-  const { code, language, fileName, workspaceFiles = [], onStatus } = req;
+  const {
+    code,
+    language,
+    fileName,
+    stdin = '',
+    args = [],
+    workspaceFiles = [],
+    onStatus,
+    onOutput,
+    onWaitingForInput,
+  } = req;
   if (!canRunInBrowser(language)) return null;
 
   if (language === 'html') {
@@ -857,9 +1434,18 @@ export async function runInBrowser(req: BrowserRunRequest): Promise<BrowserRunOu
     return validateJsonInBrowser(code);
   }
 
+  const workerOptions: WorkerRunOptions = {
+    fileName,
+    stdinLines: splitStdinLines(stdin),
+    args,
+    onStatus,
+    onOutput,
+    onWaitingForInput,
+  };
+
   if (language === 'javascript') {
     onStatus?.('Running JavaScript in isolated Web Worker...');
-    return runJsWorker(stripExportKeywords(code), 'javascript');
+    return runJsWorker(stripExportKeywords(code), 'javascript', workerOptions);
   }
 
   if (language === 'typescript') {
@@ -868,11 +1454,11 @@ export async function runInBrowser(req: BrowserRunRequest): Promise<BrowserRunOu
     if (diagnostics.length === 0) {
       onStatus?.('Running TypeScript in isolated Web Worker...');
     }
-    return runJsWorker(js, 'typescript', diagnostics);
+    return runJsWorker(js, 'typescript', workerOptions, diagnostics);
   }
 
   if (language === 'python') {
-    return runPythonInPyodide(code, onStatus);
+    return runPythonInPyodide(code, workerOptions);
   }
 
   return null;

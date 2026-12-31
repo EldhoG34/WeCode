@@ -6,14 +6,17 @@ import com.wecode.dto.WeCodeDtos.ExecutionResultDto;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -22,6 +25,9 @@ import org.springframework.stereotype.Service;
 public class CodeExecutionService {
 
     private static final int MAX_OUTPUT_BYTES = 64 * 1024;
+    private static final int MAX_STDIN_BYTES = 64 * 1024;
+    private static final int MAX_ARGS = 64;
+    private static final int MAX_ARG_LENGTH = 512;
     private static final int TIMEOUT_SECONDS = 5;
 
     private final ObjectMapper objectMapper;
@@ -37,6 +43,8 @@ public class CodeExecutionService {
         long start = System.currentTimeMillis();
         String lang = req.language() == null ? "plaintext" : req.language().trim().toLowerCase(Locale.ROOT);
         String code = req.code() == null ? "" : req.code();
+        String stdin = req.stdin() == null ? "" : req.stdin();
+        List<String> args = sanitizeArgs(req.args());
 
         return switch (lang) {
             case "html" -> new ExecutionResultDto(
@@ -53,7 +61,7 @@ public class CodeExecutionService {
                     "Validated " + code.lines().count() + " lines of " + lang + ".",
                     "", null, elapsed(start), 0, null, List.of(), "Validation completed"
             );
-            case "javascript", "python", "java" -> runLocalIfEnabled(lang, code, start);
+            case "javascript", "python", "java" -> runLocalIfEnabled(lang, code, stdin, args, start);
             default -> new ExecutionResultDto(
                     true, "static-check", lang,
                     "Static check passed for " + lang + " (" + code.lines().count() + " lines).",
@@ -79,7 +87,8 @@ public class CodeExecutionService {
         }
     }
 
-    private ExecutionResultDto runLocalIfEnabled(String lang, String code, long start) {
+    private ExecutionResultDto runLocalIfEnabled(
+            String lang, String code, String stdin, List<String> args, long start) {
         if (!executionEnabled) {
             return new ExecutionResultDto(
                     false, "static-check", lang, "",
@@ -92,25 +101,30 @@ public class CodeExecutionService {
         Path tempDir = null;
         try {
             tempDir = Files.createTempDirectory("wecode-run-");
-            List<String> cmd;
+            List<String> cmd = new ArrayList<>();
             switch (lang) {
                 case "python" -> {
                     Path file = tempDir.resolve("main.py");
                     Files.writeString(file, code, StandardCharsets.UTF_8);
-                    cmd = List.of("python3", file.toString());
+                    cmd.add("python3");
+                    cmd.add(file.toString());
                 }
                 case "javascript" -> {
                     Path file = tempDir.resolve("index.mjs");
                     Files.writeString(file, code, StandardCharsets.UTF_8);
-                    cmd = List.of("node", file.toString());
+                    cmd.add("node");
+                    cmd.add(file.toString());
                 }
                 case "java" -> {
                     Path file = tempDir.resolve("Main.java");
                     Files.writeString(file, code, StandardCharsets.UTF_8);
-                    cmd = List.of("java", file.toString());
+                    cmd.add("java");
+                    cmd.add(file.toString());
                 }
                 default -> throw new IllegalStateException("Unsupported language: " + lang);
             }
+            // Args are passed as discrete argv entries (never via a shell), preventing command injection.
+            cmd.addAll(args);
 
             ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.directory(tempDir.toFile());
@@ -118,19 +132,37 @@ public class CodeExecutionService {
             pb.environment().put("PATH", System.getenv().getOrDefault("PATH", "/usr/bin:/bin"));
             Process process = pb.start();
 
+            AtomicReference<String> stdoutRef = new AtomicReference<>("");
+            AtomicReference<String> stderrRef = new AtomicReference<>("");
+
+            Thread stdoutThread = startReaderThread(process.getInputStream(), stdoutRef, "wecode-exec-stdout");
+            Thread stderrThread = startReaderThread(process.getErrorStream(), stderrRef, "wecode-exec-stderr");
+            Thread stdinThread = startWriterThread(process.getOutputStream(), stdin);
+
             boolean finished = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
             if (!finished) {
                 process.destroyForcibly();
+                joinQuietly(stdoutThread, 500);
+                joinQuietly(stderrThread, 500);
+                joinQuietly(stdinThread, 200);
+                String partialErr = stderrRef.get();
+                String timeoutMsg = "Execution timed out after " + TIMEOUT_SECONDS + " seconds."
+                        + (stdin.isBlank() ? " If your program waits for input, provide lines in the Stdin box." : "");
+                String combinedErr = partialErr.isEmpty() ? timeoutMsg : partialErr + "\n" + timeoutMsg;
                 return new ExecutionResultDto(
                         false, "sandbox", lang,
-                        readLimited(process.getInputStream()),
-                        "Execution timed out after " + TIMEOUT_SECONDS + " seconds.",
+                        stdoutRef.get(),
+                        combinedErr,
                         null, elapsed(start), 124, null, List.of(), "Timed out"
                 );
             }
 
-            String stdout = readLimited(process.getInputStream());
-            String stderr = readLimited(process.getErrorStream());
+            joinQuietly(stdinThread, 500);
+            joinQuietly(stdoutThread, 1000);
+            joinQuietly(stderrThread, 1000);
+
+            String stdout = stdoutRef.get();
+            String stderr = stderrRef.get();
             int exitCode = process.exitValue();
             return new ExecutionResultDto(
                     exitCode == 0, "sandbox", lang, stdout, stderr, null,
@@ -145,6 +177,59 @@ public class CodeExecutionService {
             );
         } finally {
             cleanupTempDir(tempDir);
+        }
+    }
+
+    private static List<String> sanitizeArgs(List<String> rawArgs) {
+        if (rawArgs == null || rawArgs.isEmpty()) {
+            return List.of();
+        }
+        List<String> out = new ArrayList<>();
+        for (String arg : rawArgs) {
+            if (arg == null) continue;
+            if (out.size() >= MAX_ARGS) break;
+            String capped = arg.length() > MAX_ARG_LENGTH ? arg.substring(0, MAX_ARG_LENGTH) : arg;
+            out.add(capped);
+        }
+        return out;
+    }
+
+    private static Thread startReaderThread(InputStream in, AtomicReference<String> target, String name) {
+        Thread t = new Thread(() -> {
+            try {
+                target.set(readLimited(in));
+            } catch (IOException ignored) {
+                // process terminated or stream closed
+            }
+        }, name);
+        t.setDaemon(true);
+        t.start();
+        return t;
+    }
+
+    private static Thread startWriterThread(OutputStream out, String stdin) {
+        Thread t = new Thread(() -> {
+            try (OutputStream stream = out) {
+                if (stdin != null && !stdin.isEmpty()) {
+                    byte[] bytes = stdin.getBytes(StandardCharsets.UTF_8);
+                    int len = Math.min(bytes.length, MAX_STDIN_BYTES);
+                    stream.write(bytes, 0, len);
+                    stream.flush();
+                }
+            } catch (IOException ignored) {
+                // process exited before reading all stdin (broken pipe)
+            }
+        }, "wecode-exec-stdin");
+        t.setDaemon(true);
+        t.start();
+        return t;
+    }
+
+    private static void joinQuietly(Thread t, long timeoutMs) {
+        try {
+            t.join(timeoutMs);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
         }
     }
 

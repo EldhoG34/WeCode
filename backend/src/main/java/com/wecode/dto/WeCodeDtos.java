@@ -303,8 +303,14 @@ public final class WeCodeDtos {
             @NotNull @Size(max = 200000) String code,
             @Size(max = 32) String language,
             UUID roomId,
-            @Size(max = 160) String fileName
-    ) {}
+            @Size(max = 160) String fileName,
+            @Size(max = 65536) String stdin,
+            @Size(max = 64) List<@Size(max = 512) String> args
+    ) {
+        public ExecuteCodeRequest(String code, String language, UUID roomId, String fileName) {
+            this(code, language, roomId, fileName, null, List.of());
+        }
+    }
 
     public record ExecutionResultDto(
             boolean ok,

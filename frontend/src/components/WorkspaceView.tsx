@@ -20,7 +20,14 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
-import { abortActiveExecution, runInBrowser, type WorkspaceSourceFile } from '../lib/browserRunner';
+import {
+  abortActiveExecution,
+  parseCommandArgs,
+  runInBrowser,
+  sendExecutionEof,
+  sendExecutionInput,
+  type WorkspaceSourceFile,
+} from '../lib/browserRunner';
 import { buildRoomInviteUrl, LANGUAGE_LABELS } from '../lib/format';
 import type {
   ChatMessage,
@@ -125,6 +132,12 @@ export function WorkspaceView({
   const [execResult, setExecResult] = useState<ExecutionResult | null>(null);
   const [running, setRunning] = useState(false);
   const [runningMessage, setRunningMessage] = useState('');
+  const [liveStdout, setLiveStdout] = useState('');
+  const [liveStderr, setLiveStderr] = useState('');
+  const [waitingForInput, setWaitingForInput] = useState(false);
+  const [inputPrompt, setInputPrompt] = useState('');
+  const [stdinValue, setStdinValue] = useState('');
+  const [argsValue, setArgsValue] = useState('');
   const [previewToken, setPreviewToken] = useState<string | undefined>(undefined);
   const [previewRunKey, setPreviewRunKey] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -486,6 +499,22 @@ export function WorkspaceView({
     abortActiveExecution();
     setRunning(false);
     setRunningMessage('');
+    setWaitingForInput(false);
+    setInputPrompt('');
+  }
+
+  function handleSubmitRuntimeInput(line: string) {
+    if (sendExecutionInput(line)) {
+      setWaitingForInput(false);
+      setInputPrompt('');
+    }
+  }
+
+  function handleSendRuntimeEof() {
+    if (sendExecutionEof()) {
+      setWaitingForInput(false);
+      setInputPrompt('');
+    }
   }
 
   const handlePreviewConsole = useCallback((entry: PreviewConsoleEntry) => {
@@ -509,18 +538,39 @@ export function WorkspaceView({
     setShowConsole(true);
     setRunning(true);
     setRunningMessage('Preparing sandbox...');
+    setLiveStdout('');
+    setLiveStderr('');
+    setWaitingForInput(false);
+    setInputPrompt('');
     const language = activeFile.language ?? 'plaintext';
     const doc = yDocRef.current;
     const yVal = doc ? doc.getText(`file:${activeFile.id}`).toString() : '';
     const code = yVal || activeCode;
+    const parsedArgs = parseCommandArgs(argsValue);
 
     try {
       const browserOut = await runInBrowser({
         code,
         language,
         fileName: activeFile.name,
+        stdin: stdinValue,
+        args: parsedArgs,
         workspaceFiles: buildWorkspaceSourceFiles(),
-        onStatus: (msg) => setRunningMessage(msg),
+        onStatus: (msg) => {
+          setRunningMessage(msg);
+          if (!msg.toLowerCase().includes('waiting for input')) {
+            setWaitingForInput(false);
+            setInputPrompt('');
+          }
+        },
+        onOutput: (stream, text) => {
+          if (stream === 'stdout') setLiveStdout(text);
+          else setLiveStderr(text);
+        },
+        onWaitingForInput: (promptText) => {
+          setWaitingForInput(true);
+          setInputPrompt(promptText);
+        },
       });
 
       if (browserOut) {
@@ -539,6 +589,8 @@ export function WorkspaceView({
           language,
           roomId: room.id,
           fileName: activeFile.name,
+          stdin: stdinValue,
+          args: parsedArgs,
         }),
       });
       setPreviewRunKey((k) => k + 1);
@@ -558,6 +610,8 @@ export function WorkspaceView({
     } finally {
       setRunning(false);
       setRunningMessage('');
+      setWaitingForInput(false);
+      setInputPrompt('');
     }
   }
 
@@ -973,16 +1027,30 @@ export function WorkspaceView({
 
           {/* Execution Console */}
           {showConsole && (
-            <div className="h-[220px] shrink-0">
+            <div className="h-[240px] shrink-0">
               <BottomConsole
                 result={execResult}
                 running={running}
                 runningMessage={runningMessage}
+                liveStdout={liveStdout}
+                liveStderr={liveStderr}
+                waitingForInput={waitingForInput}
+                inputPrompt={inputPrompt}
+                stdinValue={stdinValue}
+                argsValue={argsValue}
+                onChangeStdin={setStdinValue}
+                onChangeArgs={setArgsValue}
+                onSubmitRuntimeInput={handleSubmitRuntimeInput}
+                onSendRuntimeEof={handleSendRuntimeEof}
                 previewToken={previewToken}
                 previewRunKey={previewRunKey}
                 onStop={handleStopCode}
                 onPreviewConsole={handlePreviewConsole}
-                onClear={() => setExecResult(null)}
+                onClear={() => {
+                  setExecResult(null);
+                  setLiveStdout('');
+                  setLiveStderr('');
+                }}
                 onClose={() => setShowConsole(false)}
                 onAskAiDebug={(errText) => {
                   setShowRightDock(true);
