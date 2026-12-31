@@ -74,7 +74,7 @@ wecode:
     expiration-ms: ${JWT_EXPIRATION_MS:604800000}
   ai:
     gemini-api-key: ${GEMINI_API_KEY:}
-    model: ${GEMINI_MODEL:gemini-2.5-flash}
+    model: ${GEMINI_MODEL:gemini-helium}
   execution:
     # Keep false unless running inside an isolated container/sandbox.
     enabled: ${WECODE_EXECUTION_ENABLED:false}

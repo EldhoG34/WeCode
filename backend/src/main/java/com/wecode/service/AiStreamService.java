@@ -37,7 +37,9 @@ public class AiStreamService {
     @Value("${wecode.ai.gemini-api-key:}")
     private String geminiApiKey;
 
-    @Value("${wecode.ai.model:gemini-2.5-flash}")
+    private static final String DEFAULT_MODEL = "gemini-helium";
+
+    @Value("${wecode.ai.model:" + DEFAULT_MODEL + "}")
     private String modelName;
 
     public AiStreamService(ObjectMapper objectMapper) {
@@ -61,8 +63,9 @@ public class AiStreamService {
                 return;
             }
 
+            String resolvedModel = normalizeModelName(modelName);
             String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/"
-                    + modelName + ":streamGenerateContent?alt=sse";
+                    + resolvedModel + ":streamGenerateContent?alt=sse";
 
             Map<String, Object> body = buildGeminiPayload(req);
             String jsonBody = objectMapper.writeValueAsString(body);
@@ -79,10 +82,22 @@ public class AiStreamService {
                     httpClient.send(httpReq, HttpResponse.BodyHandlers.ofInputStream());
 
             if (response.statusCode() >= 400) {
-                log.warn("Gemini API returned status {}", response.statusCode());
+                String errorBody = "";
+                try (java.io.InputStream errStream = response.body()) {
+                    errorBody = new String(errStream.readAllBytes(), StandardCharsets.UTF_8);
+                } catch (Exception ignored) {
+                    // keep empty
+                }
+                String detail = extractProviderErrorMessage(errorBody);
+                String truncated = errorBody.length() > 500 ? errorBody.substring(0, 500) : errorBody;
+                log.warn("Gemini API returned status {} for model '{}': {}",
+                        response.statusCode(), resolvedModel, truncated);
+                String clientError = detail.isEmpty()
+                        ? "AI provider returned status " + response.statusCode() + " (model: " + resolvedModel + ")"
+                        : "AI provider returned status " + response.statusCode() + ": " + detail;
                 sendEvent(emitter, Map.of(
                         "type", "error",
-                        "error", "AI provider returned status " + response.statusCode()
+                        "error", clientError
                 ));
                 emitter.complete();
                 return;
@@ -162,6 +177,33 @@ public class AiStreamService {
         body.put("systemInstruction", Map.of("parts", List.of(Map.of("text", systemPrompt))));
         body.put("contents", contents);
         return body;
+    }
+
+    private String normalizeModelName(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return DEFAULT_MODEL;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.startsWith("models/")) {
+            trimmed = trimmed.substring("models/".length()).trim();
+        }
+        return trimmed.isEmpty() ? DEFAULT_MODEL : trimmed;
+    }
+
+    private String extractProviderErrorMessage(String errorBody) {
+        if (errorBody == null || errorBody.isBlank()) {
+            return "";
+        }
+        try {
+            JsonNode root = objectMapper.readTree(errorBody);
+            String msg = root.path("error").path("message").asText("").trim();
+            if (!msg.isEmpty()) {
+                return msg.length() > 300 ? msg.substring(0, 300) : msg;
+            }
+        } catch (Exception ignored) {
+            // fallback to empty string if response body isn't JSON
+        }
+        return "";
     }
 
     private void sendEvent(SseEmitter emitter, Map<String, Object> payload) throws Exception {
